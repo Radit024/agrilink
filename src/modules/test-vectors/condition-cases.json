@@ -130,7 +130,7 @@
       "id": "required-param-missing",
       "readings": [{ "t": 0, "values": { "HUMIDITY": 60000000 }, "deviceHealth": "ONLINE" }],
       "expect": {
-        "conditionStatus": "COMPLIANT",
+        "conditionStatus": "NOT_EVALUATED",
         "dataQualityStatus": "DATA_UNAVAILABLE",
         "reasons": ["REQUIRED_PARAM_MISSING:TEMPERATURE"]
       }
@@ -142,7 +142,7 @@
         { "t": 10, "values": {}, "deviceHealth": "OFFLINE" }
       ],
       "expect": {
-        "conditionStatus": "COMPLIANT",
+        "conditionStatus": "NOT_EVALUATED",
         "dataQualityStatus": "DATA_UNAVAILABLE",
         "reasons": ["DEVICE_OFFLINE"]
       }

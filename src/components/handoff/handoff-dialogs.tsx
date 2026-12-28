@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { Loader2, X, CheckCircle2, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRightLeft, CheckCircle2, Loader2, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useChainEvidence } from "@/components/chain/use-chain-evidence";
 import { uiInitiateHandoff, uiConfirmHandoff, uiCancelHandoff } from "@/server/actions/ui-actions";
 
 export interface HandoffableBatch {
@@ -44,9 +46,10 @@ export interface RecipientOrgItem {
   contacts: RecipientContactItem[];
 }
 
-/** Dialog Catat Serah-terima (pengirim menginisiasi kiriman ke mitra). */
+/** Dialog Ajukan Serah Terima (pengirim menginisiasi kiriman ke mitra). */
 export function InitiateHandoffDialog({ batches }: { batches: HandoffableBatch[] }) {
   const router = useRouter();
+  const sendEvidence = useChainEvidence();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -56,22 +59,42 @@ export function InitiateHandoffDialog({ batches }: { batches: HandoffableBatch[]
   const [selectedContactId, setSelectedContactId] = useState("");
 
   const [orgOptions, setOrgOptions] = useState<RecipientOrgItem[]>([]);
-  const selectedBatch = useMemo(() => batches.find((b) => b.id === batchId), [batches, batchId]);
+  const [loadingOrgs, setLoadingOrgs] = useState(false);
+  const [orgError, setOrgError] = useState<string | null>(null);
+  const recipientRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => recipientRequest.current?.abort(), []);
   const selectedOrg = useMemo(
     () => orgOptions.find((o) => o.id === recipientOrgId),
     [orgOptions, recipientOrgId],
   );
 
   async function pickBatch(id: string) {
+    recipientRequest.current?.abort();
+    const controller = new AbortController();
+    recipientRequest.current = controller;
     setBatchId(id);
     setRecipientOrgId("");
     setSelectedContactId("");
     setRecipientWallet("");
     setOrgOptions([]);
-    const res = await fetch(`/api/handoff/recipient-orgs?fromStage=${selectedStage(id)}`);
-    if (res.ok) {
+    setOrgError(null);
+    if (!id) {
+      setLoadingOrgs(false);
+      return;
+    }
+    setLoadingOrgs(true);
+    try {
+      const res = await fetch(`/api/handoff/recipient-orgs?fromStage=${selectedStage(id)}`, {
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error("Recipient load failed");
       const data = (await res.json()) as { orgs: RecipientOrgItem[] };
+      if (controller.signal.aborted) return;
       setOrgOptions(data.orgs || []);
+    } catch {
+      if (!controller.signal.aborted) setOrgError("Daftar penerima belum dapat dimuat. Coba lagi.");
+    } finally {
+      if (!controller.signal.aborted) setLoadingOrgs(false);
     }
   }
 
@@ -117,70 +140,99 @@ export function InitiateHandoffDialog({ batches }: { batches: HandoffableBatch[]
         return;
       }
       setOpen(false);
+      toast.success("Serah terima diajukan. Menunggu konfirmasi penerima.");
       setBatchId("");
       setRecipientWallet("");
       setRecipientOrgId("");
       setSelectedContactId("");
       router.refresh();
+      void sendEvidence(result.data.transactionReferenceId);
     });
   }
 
   return (
     <>
       <Button
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          setError(null);
+          if (batches.length === 1) void pickBatch(batches[0].id);
+        }}
         disabled={batches.length === 0}
         title={batches.length === 0 ? "Tidak ada batch yang dapat diajukan" : undefined}
-        className="bg-[#1570EF] hover:bg-[#004EEB] text-white font-medium text-xs h-8 px-3 rounded-lg shadow-xs"
+        size="sm"
+        className="h-10 rounded-full px-4 text-xs font-medium gap-1.5"
       >
-        Catat Serah-terima
+        <ArrowRightLeft aria-hidden className="size-3.5" />
+        Ajukan Serah Terima
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[520px]">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-[520px]">
           <DialogHeader>
-            <DialogTitle>Kirim Muatan / Catat Serah-terima</DialogTitle>
+            <DialogTitle>Ajukan Serah Terima</DialogTitle>
             <DialogDescription>
-              Inisiasi pengiriman muatan ke mitra distribusi berikutnya. Tanggung jawab kustodian
-              akan berpindah saat mitra mengonfirmasi penerimaan fisik barang.
+              Pilih batch dan mitra penerima. Kustodi baru berpindah setelah penerima mengonfirmasi.
+              Pengajuan berlaku 48 jam.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-1">
             <div className="space-y-1.5">
-              <Label htmlFor="handoff-batch" className="text-xs font-semibold text-[#344054]">
-                Pilih Batch Komoditas
+              <Label htmlFor="handoff-batch" className="text-xs font-medium text-ink">
+                Batch (wajib)
               </Label>
-              <Select value={batchId} onValueChange={(v) => void pickBatch(v ?? "")}>
-                <SelectTrigger id="handoff-batch" aria-required className="h-9.5 text-xs">
-                  <SelectValue placeholder="Pilih batch yang siap dikirim" />
-                </SelectTrigger>
-                <SelectContent>
-                  {batches.map((b) => (
-                    <SelectItem key={b.id} value={b.id} className="text-xs">
-                      {b.batchCode} — Tahap saat ini:{" "}
-                      {b.custodyStage === 0 ? "Pabrik / Produsen" : "Distributor"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {batches.length === 1 ? (
+                <p className="rounded-[12px] border border-border bg-surface-muted px-3.5 py-2.5 font-mono text-sm font-medium text-ink">
+                  {batches[0].batchCode}
+                </p>
+              ) : (
+                <Select
+                  value={batchId}
+                  onValueChange={(v) => void pickBatch(v ?? "")}
+                  disabled={pending}
+                >
+                  <SelectTrigger
+                    id="handoff-batch"
+                    aria-required
+                    className="h-11 rounded-[12px] border-[1.5px] border-input bg-card text-sm"
+                  >
+                    <SelectValue placeholder="Pilih batch yang siap dikirim">
+                      {batches.find((batch) => batch.id === batchId)?.batchCode}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {batches.map((b) => (
+                      <SelectItem key={b.id} value={b.id} className="text-xs">
+                        {b.batchCode} ({b.custodyStage === 0 ? "Pabrik" : "Distributor"})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="handoff-org" className="text-xs font-semibold text-[#344054]">
-                Organisasi Mitra Penerima
+              <Label htmlFor="handoff-org" className="text-xs font-medium text-ink">
+                Organisasi Penerima (wajib)
               </Label>
               <Select
                 value={recipientOrgId}
                 onValueChange={(v) => handleSelectOrg(v ?? "")}
-                disabled={!batchId}
+                disabled={!batchId || loadingOrgs || pending}
               >
-                <SelectTrigger id="handoff-org" aria-required className="h-9.5 text-xs">
+                <SelectTrigger
+                  id="handoff-org"
+                  aria-required
+                  className="h-11 rounded-[12px] border-[1.5px] border-input bg-card text-sm"
+                >
                   <SelectValue
                     placeholder={
                       batchId ? "Pilih organisasi penerima" : "Pilih batch terlebih dahulu"
                     }
-                  />
+                  >
+                    {selectedOrg?.name}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {orgOptions.map((o) => (
@@ -190,19 +242,51 @@ export function InitiateHandoffDialog({ batches }: { batches: HandoffableBatch[]
                   ))}
                 </SelectContent>
               </Select>
+              {loadingOrgs ? (
+                <p role="status" className="text-xs text-ink-muted">
+                  Memuat organisasi penerima...
+                </p>
+              ) : null}
+              {orgError ? (
+                <div role="alert" className="space-y-1.5 text-xs text-danger">
+                  <p>{orgError}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void pickBatch(batchId)}
+                    className="h-9"
+                  >
+                    Muat Ulang Penerima
+                  </Button>
+                </div>
+              ) : null}
+              {batchId && !loadingOrgs && !orgError && orgOptions.length === 0 ? (
+                <p className="text-xs text-ink-muted">
+                  Belum ada organisasi penerima. Hubungi administrator untuk menyiapkan mitra.
+                </p>
+              ) : null}
             </div>
 
             {selectedOrg && selectedOrg.contacts.length > 1 ? (
               <div className="space-y-1.5">
-                <Label htmlFor="handoff-contact" className="text-xs font-semibold text-[#344054]">
+                <Label htmlFor="handoff-contact" className="text-xs font-medium text-ink">
                   Petugas Penerima Ditunjuk
                 </Label>
                 <Select
                   value={selectedContactId}
                   onValueChange={(v) => handleSelectContact(v ?? "")}
+                  disabled={pending}
                 >
-                  <SelectTrigger id="handoff-contact" className="h-9.5 text-xs">
-                    <SelectValue placeholder="Pilih kontak perwakilan" />
+                  <SelectTrigger
+                    id="handoff-contact"
+                    className="h-11 rounded-[12px] border-[1.5px] border-input bg-card text-sm"
+                  >
+                    <SelectValue placeholder="Pilih kontak perwakilan">
+                      {
+                        selectedOrg.contacts.find((contact) => contact.userId === selectedContactId)
+                          ?.name
+                      }
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {selectedOrg.contacts.map((c) => (
@@ -216,60 +300,50 @@ export function InitiateHandoffDialog({ batches }: { batches: HandoffableBatch[]
             ) : null}
 
             {selectedOrg ? (
-              <div className="rounded-lg border border-[#D1FADF] bg-[#F6FEF9] p-3 text-xs text-[#027A48]">
-                <div className="flex items-center gap-2 font-medium">
-                  <CheckCircle2 className="size-4 shrink-0 text-[#12B76A]" />
-                  <span>Koneksi Rantai Pasok Terverifikasi</span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#05603A]">
-                  Tujuan pengiriman: <span className="font-semibold">{selectedOrg.name}</span>.
-                  {selectedOrg.contacts.length === 1 && (
-                    <>
-                      {" "}
-                      Penerima dituju:{" "}
-                      <span className="font-semibold">
-                        {selectedOrg.contacts[0].name} ({selectedOrg.contacts[0].email})
-                      </span>
-                      .
-                    </>
-                  )}{" "}
-                  Seluruh staf berwenang di organisasi penerima akan menerima notifikasi penerimaan.
+              <div className="space-y-1.5 border-t border-border pt-3 text-xs text-ink-muted">
+                <p className="flex items-center gap-1.5 font-medium text-compliant">
+                  <CheckCircle2 aria-hidden className="size-3.5 shrink-0" />
+                  <span>Tujuan pengiriman: {selectedOrg.name}</span>
                 </p>
-
-                <details className="mt-2 text-[11px] text-[#05603A]/70 cursor-pointer">
-                  <summary className="hover:underline">Informasi teknis identitas digital</summary>
-                  <div className="mt-1.5 rounded bg-white/80 p-2 font-mono text-[10px] text-[#344054] break-all border border-[#A6F4C5]">
-                    Alamat Dompet Penerima:{" "}
-                    {recipientWallet || "Otomatis di-assign saat konfirmasi"}
-                  </div>
+                {selectedOrg.contacts.length === 1 ? (
+                  <p>
+                    Petugas dituju:{" "}
+                    <span className="font-medium text-ink">{selectedOrg.contacts[0].name}</span> (
+                    {selectedOrg.contacts[0].email})
+                  </p>
+                ) : null}
+                <details className="cursor-pointer pt-1">
+                  <summary className="text-[11px] hover:text-ink">
+                    Lihat alamat dompet penerima
+                  </summary>
+                  <p className="mt-1.5 rounded-[10px] border border-border bg-surface-muted p-2 font-mono text-[11px] text-ink break-all">
+                    {recipientWallet || "Otomatis ditetapkan saat konfirmasi"}
+                  </p>
                 </details>
               </div>
             ) : null}
 
-            {/* Fallback jika org penerima belum memiliki user terdaftar */}
-            {selectedOrg && !recipientWallet && (
+            {selectedOrg && selectedOrg.contacts.length === 0 && !selectedOrg.defaultWallet ? (
               <div className="space-y-1.5">
-                <Label htmlFor="handoff-wallet" className="text-xs font-semibold text-[#344054]">
-                  Alamat Dompet Alternatif Penerima
+                <Label htmlFor="handoff-wallet" className="text-xs font-medium text-ink">
+                  Alamat Dompet Penerima
                 </Label>
                 <Input
                   id="handoff-wallet"
                   value={recipientWallet}
+                  disabled={pending}
                   onChange={(e) => setRecipientWallet(e.target.value)}
-                  placeholder="0x…"
-                  className="font-mono text-xs h-9.5"
+                  placeholder="0x..."
+                  className="h-11 font-mono text-xs"
                   aria-required
                 />
               </div>
-            )}
+            ) : null}
 
             {error ? (
-              <p
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs leading-4 text-danger"
-              >
+              <p role="alert" className="flex items-start gap-2 text-xs font-medium text-danger">
                 <X aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                {error}
+                <span>{error}</span>
               </p>
             ) : null}
           </div>
@@ -279,17 +353,19 @@ export function InitiateHandoffDialog({ batches }: { batches: HandoffableBatch[]
               variant="outline"
               onClick={() => setOpen(false)}
               disabled={pending}
-              className="text-xs h-9"
+              className="h-10 text-xs"
             >
               Batal
             </Button>
             <Button
               onClick={submit}
-              disabled={pending || !batchId || !recipientOrgId || !recipientWallet.trim()}
-              className="bg-[#1570EF] hover:bg-[#004EEB] text-white text-xs h-9"
+              disabled={
+                pending || loadingOrgs || !batchId || !recipientOrgId || !recipientWallet.trim()
+              }
+              className="h-10 text-xs"
             >
-              {pending ? <Loader2 aria-hidden className="size-4 animate-spin mr-1.5" /> : null}
-              Kirim & Catat Serah-terima
+              {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+              Ajukan Pengiriman
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -298,7 +374,7 @@ export function InitiateHandoffDialog({ batches }: { batches: HandoffableBatch[]
   );
 }
 
-/** Tombol konfirmasi penerima dengan dialog ramah operasional. */
+/** Tombol konfirmasi penerima. */
 export function ConfirmHandoffButton({
   batchId,
   batchCode,
@@ -307,6 +383,7 @@ export function ConfirmHandoffButton({
   batchCode: string;
 }) {
   const router = useRouter();
+  const sendEvidence = useChainEvidence();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -320,62 +397,61 @@ export function ConfirmHandoffButton({
         return;
       }
       setOpen(false);
+      toast.success(`Penerimaan batch ${batchCode} dikonfirmasi.`);
       router.refresh();
+      void sendEvidence(result.data.transactionReferenceId);
     });
   }
 
   return (
     <>
       <Button
+        variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="bg-[#12B76A] hover:bg-[#039855] text-white font-medium text-xs h-8 px-3 rounded-lg shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+        className="h-9 rounded-full border-brand/40 px-3.5 text-xs font-medium text-brand hover:bg-brand-soft"
       >
-        <ShieldCheck className="size-3.5" />
-        Terima Muatan
+        <ShieldCheck aria-hidden className="size-3.5" />
+        Konfirmasi Terima
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-[480px]">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-[460px]">
           <DialogHeader>
-            <DialogTitle>Konfirmasi Penerimaan Muatan</DialogTitle>
+            <DialogTitle>Konfirmasi Penerimaan Batch</DialogTitle>
             <DialogDescription>
-              Apakah Anda mengonfirmasi bahwa fisik komoditas batch{" "}
-              <span className="font-mono font-semibold text-[#1D2939]">{batchCode}</span> telah tiba
-              dan diperiksa dengan kondisi sesuai?
+              Konfirmasikan penerimaan batch{" "}
+              <span className="font-mono font-semibold text-ink">{batchCode}</span> di organisasi
+              Anda.
             </DialogDescription>
           </DialogHeader>
-          <div className="rounded-lg border border-[#EAECF0] bg-[#F9FAFB] p-3 text-xs text-[#475467] space-y-1">
-            <p className="font-medium text-[#344054]">Dampak Penerimaan:</p>
-            <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
-              <li>Tanggung jawab kustodian fisik barang berpindah resmi ke organisasi Anda.</li>
+          <div className="space-y-1.5 rounded-[12px] border border-border bg-surface-muted p-3.5 text-xs text-ink-muted">
+            <p className="font-medium text-ink">Dampak konfirmasi:</p>
+            <ul className="list-disc space-y-1 pl-4 leading-5">
+              <li>Kustodi batch tercatat berpindah ke organisasi Anda.</li>
               <li>
-                Bukti serah-terima digital akan diterbitkan dan tercatat permanen di buku besar
-                audit.
+                Pencatatan audit diajukan ke jaringan blockchain. Tindakan ini tidak menyatakan
+                kondisi fisik produk.
               </li>
             </ul>
           </div>
           {error ? (
-            <p role="alert" className="text-xs text-danger font-medium">
+            <p role="alert" className="text-xs font-medium text-danger">
               {error}
             </p>
           ) : null}
-          <DialogFooter className="mt-2">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => setOpen(false)}
               disabled={pending}
-              className="text-xs h-9"
+              className="h-10 text-xs"
             >
               Batal
             </Button>
-            <Button
-              onClick={confirm}
-              disabled={pending}
-              className="bg-[#12B76A] hover:bg-[#039855] text-white text-xs h-9 font-medium"
-            >
-              {pending ? <Loader2 aria-hidden className="size-4 animate-spin mr-1.5" /> : null}
-              Ya, Terima Muatan Ini
+            <Button onClick={confirm} disabled={pending} className="h-10 text-xs">
+              {pending ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+              Konfirmasi Terima
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -387,25 +463,41 @@ export function ConfirmHandoffButton({
 /** Tombol batalkan kiriman pending (pengirim). */
 export function CancelHandoffButton({ batchId }: { batchId: string }) {
   const router = useRouter();
+  const sendEvidence = useChainEvidence();
   const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   function cancel() {
     startTransition(async () => {
-      await uiCancelHandoff(batchId);
+      const result = await uiCancelHandoff(batchId);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setError(null);
+      toast.success("Pengajuan serah terima dibatalkan.");
       router.refresh();
+      void sendEvidence(result.data.transactionReferenceId);
     });
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={cancel}
-      disabled={pending}
-      className="text-xs text-[#B42318] hover:text-[#B42318] hover:bg-[#FEF3F2] border-[#FDA29B] h-8 px-2.5 rounded-lg cursor-pointer"
-    >
-      {pending ? <Loader2 aria-hidden className="size-3.5 animate-spin mr-1" /> : null}
-      Batalkan
-    </Button>
+    <div className="inline-flex flex-col items-end gap-1">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={cancel}
+        disabled={pending}
+        className="h-9 rounded-full border-danger/40 px-3.5 text-xs font-medium text-danger hover:bg-danger-soft"
+      >
+        {pending ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : null}
+        Batalkan
+      </Button>
+      {error ? (
+        <p role="alert" className="max-w-56 text-right text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

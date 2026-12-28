@@ -21,7 +21,7 @@ export const runtime = "nodejs";
  */
 
 const grantSchema = z.object({
-  orgId: z.string().uuid().optional(),
+  orgId: z.guid().optional(),
   role: z
     .enum([
       "PRODUCER_ADMIN",

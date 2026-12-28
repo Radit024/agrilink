@@ -99,6 +99,8 @@ async function main() {
     "0001_core_schema.sql",
     "0002_rls_grants.sql",
     "0003_invitation_revocation.sql",
+    "0004_alert_followups.sql",
+    "0005_condition_not_evaluated.sql",
   ]) {
     const sql = await readFile(path.resolve(HERE, "migrations", file), "utf8");
     await db.exec(sql);
@@ -386,7 +388,7 @@ async function main() {
          now() - interval '4 days', now() - interval '20 minutes'),
 
         ('${U.batchCold2}','${U.orgProducer}','${U.catCold}','${U.profileColdV1}',
-         'BATCH-2026-0002','BM34-8RYC-LG5N-0S3U','DALAM_DISTRIBUSI','AT_RISK','AVAILABLE',1,
+         'BATCH-2026-0002','BM34-8RYC-KG5N-0S3V','DALAM_DISTRIBUSI','AT_RISK','AVAILABLE',1,
          '0x98A1B93A7F19E378B45698Ac54cD389104b98722','${U.orgDistributor}',
          '${snapCold.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-cold-2',
          now() - interval '3 days', now() - interval '15 minutes'),
@@ -398,13 +400,13 @@ async function main() {
          now() - interval '5 days', now() - interval '1 hour'),
 
         ('${U.batchCold3}','${U.orgProducer}','${U.catCold}','${U.profileColdV1}',
-         'BATCH-2026-0004','DP56-0TAE-NI7Q-2U5W','SELESAI','COMPLIANT','AVAILABLE',2,
+         'BATCH-2026-0004','DP56-0TAE-NJ7Q-2V5W','SELESAI','COMPLIANT','AVAILABLE',2,
          '0x24C118e976B2d0614fA2D4734Ef6eCfe3A7e3f22','${U.orgRetailer}',
          '${snapCold.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-cold-3',
          now() - interval '8 days', now() - interval '6 hours'),
 
         ('${U.batchCold4}','${U.orgProducer}','${U.catColdYogurt}','${U.profileYogurtV1}',
-         'BATCH-2026-0005','EQ67-1UBF-OJ8R-3V6X','DIDAFTARKAN','COMPLIANT','AVAILABLE',0,
+         'BATCH-2026-0005','EQ67-1VBF-0J8R-3V6X','DIDAFTARKAN','COMPLIANT','AVAILABLE',0,
          '0x71C561E7F28f7dF7265B8808E5F091807d9B3C68','${U.orgProducer}',
          '${snapColdYogurt.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-cold-4',
          now() - interval '2 hours', now() - interval '30 minutes'),
@@ -416,37 +418,37 @@ async function main() {
          now() - interval '10 days', now() - interval '1 day'),
 
         ('${U.batchCold5}','${U.orgProducer}','${U.catCold}','${U.profileColdV1}',
-         'BATCH-2026-0007','GS89-3WDH-QL0T-5X8Z','DALAM_DISTRIBUSI','AT_RISK','DATA_UNAVAILABLE',0,
+         'BATCH-2026-0007','GS89-3WDH-QK0T-5X8Z','DALAM_DISTRIBUSI','AT_RISK','DATA_UNAVAILABLE',0,
          '0x71C561E7F28f7dF7265B8808E5F091807d9B3C68','${U.orgProducer}',
          '${snapCold.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-cold-5',
          now() - interval '2 days', now() - interval '45 minutes'),
 
         ('${U.batchCold6}','${U.orgProducer}','${U.catColdYogurt}','${U.profileYogurtV1}',
-         'BATCH-2026-0008','HT90-4XEI-RM1U-6Y9A','DIDAFTARKAN','NOT_EVALUATED','AVAILABLE',0,
+         'BATCH-2026-0008','HT90-4XEJ-RM1V-6Y9A','DIDAFTARKAN','NOT_EVALUATED','AVAILABLE',0,
          '0x71C561E7F28f7dF7265B8808E5F091807d9B3C68','${U.orgProducer}',
          '${snapColdYogurt.replace(/'/g, "''")}'::jsonb,'PENDING','seed-key-cold-6',
          now() - interval '1 hour', now() - interval '1 hour'),
 
         ('${U.batchDist1}','${U.orgDistributor}','${U.catDistCold}','${U.profileDistColdV1}',
-         'BATCH-2026-D001','DK89-4FGT-PL5R-1M9K','DALAM_DISTRIBUSI','COMPLIANT','AVAILABLE',1,
+         'BATCH-2026-D001','DK89-4FGT-PK5R-1M9K','DALAM_DISTRIBUSI','COMPLIANT','AVAILABLE',1,
          '0x98A1B93A7F19E378B45698Ac54cD389104b98722','${U.orgDistributor}',
          '${snapCold.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-dist-1',
          now() - interval '2 days', now() - interval '10 minutes'),
 
         ('${U.batchDist2}','${U.orgDistributor}','${U.catDistNonCold}','${U.profileDistNonColdV1}',
-         'BATCH-2026-D002','EL90-5GHU-QM6S-2N0L','SELESAI','COMPLIANT','AVAILABLE',2,
+         'BATCH-2026-D002','EK90-5GHV-QM6S-2N0K','SELESAI','COMPLIANT','AVAILABLE',2,
          '0x98A1B93A7F19E378B45698Ac54cD389104b98722','${U.orgDistributor}',
          '${snapNonCold.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-dist-2',
          now() - interval '6 days', now() - interval '1 day'),
 
         ('${U.batchRet1}','${U.orgRetailer}','${U.catRetCold}','${U.profileRetColdV1}',
-         'BATCH-2026-R001','FM01-6HIV-RN7T-3O1M','DALAM_DISTRIBUSI','COMPLIANT','AVAILABLE',2,
+         'BATCH-2026-R001','FM01-6HJV-RN7T-301M','DALAM_DISTRIBUSI','COMPLIANT','AVAILABLE',2,
          '0x24C118e976B2d0614fA2D4734Ef6eCfe3A7e3f22','${U.orgRetailer}',
          '${snapCold.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-ret-1',
          now() - interval '1 day', now() - interval '20 minutes'),
 
         ('${U.batchRet2}','${U.orgRetailer}','${U.catRetNonCold}','${U.profileRetNonColdV1}',
-         'BATCH-2026-R002','GN12-7IJW-SO8U-4P2N','DALAM_DISTRIBUSI','COMPLIANT','AVAILABLE',2,
+         'BATCH-2026-R002','GN12-7JJW-S08V-4P2N','DALAM_DISTRIBUSI','COMPLIANT','AVAILABLE',2,
          '0x24C118e976B2d0614fA2D4734Ef6eCfe3A7e3f22','${U.orgRetailer}',
          '${snapNonCold.replace(/'/g, "''")}'::jsonb,'CONFIRMED','seed-key-ret-2',
          now() - interval '4 days', now() - interval '2 hours')
@@ -637,35 +639,35 @@ async function main() {
     await db.exec(`
       insert into access_attempts
         (batch_id, public_id_used, point_id, actor_user_id, result, detail_offchain, attempted_at) values
-        ('${U.batchCold3}', 'DP56-0TAE-NI7Q-2U5W', '${U.pointRetailSegar}', '${U.userRetailerAdmin}',
+        ('${U.batchCold3}', 'DP56-0TAE-NJ7Q-2V5W', '${U.pointRetailSegar}', '${U.userRetailerAdmin}',
          'SAH', 'Verifikasi kode penerimaan toko retail Segar Mart Flagship berhasil', now() - interval '1 day'),
-        ('${U.batchCold3}', 'DP56-0TAE-NI7Q-2U5W', '${U.pointRetailSegar}', '${U.userRetailerAdmin}',
+        ('${U.batchCold3}', 'DP56-0TAE-NJ7Q-2V5W', '${U.pointRetailSegar}', '${U.userRetailerAdmin}',
          'SAH', 'Pemeriksaan kelayakan barcode konsumen berhasil', now() - interval '12 hours'),
         ('${U.batchNonCold1}', 'CN45-9SZD-MH6P-1T4V', '${U.pointDcSurabaya}', '${U.userDistributorAdmin}',
          'SAH', 'Akses masuk kontainer kopi di DC Surabaya Rungkut terverifikasi', now() - interval '2 days'),
         ('${U.batchCold1}', 'AG23-7QXB-KF4M-9R2T', '${U.pointDcJakarta}', '${U.userDistributorAdmin}',
          'TIDAK_SAH', 'Kode otorisasi salah atau token telah kedaluwarsa', now() - interval '3 days 5 hours'),
-        ('${U.batchCold2}', 'BM34-8RYC-LG5N-0S3U', '${U.pointHubBandung}', '${U.userDistributorAdmin}',
+        ('${U.batchCold2}', 'BM34-8RYC-KG5N-0S3V', '${U.pointHubBandung}', '${U.userDistributorAdmin}',
          'TIDAK_SAH', 'Kode verifikasi tidak cocok dengan batch tujuan fasilitas', now() - interval '2 days 3 hours'),
-        ('${U.batchCold5}', 'GS89-3WDH-QL0T-5X8Z', '${U.pointDcSurabaya}', '${U.userDistributorAdmin}',
+        ('${U.batchCold5}', 'GS89-3WDH-QK0T-5X8Z', '${U.pointDcSurabaya}', '${U.userDistributorAdmin}',
          'TIDAK_SAH', 'Hash kode otorisasi tidak ditemukan pada pangkalan data', now() - interval '1 day 8 hours'),
-        ('${U.batchCold2}', 'BM34-8RYC-LG5N-0S3U', '${U.pointDcJakarta}', '${U.userDistributorAdmin}',
+        ('${U.batchCold2}', 'BM34-8RYC-KG5N-0S3V', '${U.pointDcJakarta}', '${U.userDistributorAdmin}',
          'ANOMALI', 'Upaya verifikasi tercatat di luar jadwal jam operasional fasilitas (pukul 23:48 WIB)', now() - interval '2 days 1 hour'),
 
-        ('${U.batchCold4}', 'EQ67-1UBF-OJ8R-3V6X', '${U.pointPabrikKarawang}', '${U.userProducerAdmin}',
+        ('${U.batchCold4}', 'EQ67-1VBF-0J8R-3V6X', '${U.pointPabrikKarawang}', '${U.userProducerAdmin}',
          'SAH', 'Pemeriksaan otorisasi gerbang keluar pabrik Karawang berhasil', now() - interval '1 hour 30 minutes'),
-        ('${U.batchCold4}', 'EQ67-1UBF-OJ8R-3V6X', '${U.pointPabrikKarawang}', '${U.userFactoryStaff}',
+        ('${U.batchCold4}', 'EQ67-1VBF-0J8R-3V6X', '${U.pointPabrikKarawang}', '${U.userFactoryStaff}',
          'SAH', 'Inspeksi fisik batch produksi Karawang terverifikasi', now() - interval '45 minutes'),
-        ('${U.batchCold5}', 'GS89-3WDH-QL0T-5X8Z', '${U.pointHubCiwidey}', '${U.userProducerAdmin}',
+        ('${U.batchCold5}', 'GS89-3WDH-QK0T-5X8Z', '${U.pointHubCiwidey}', '${U.userProducerAdmin}',
          'SAH', 'Verifikasi penerimaan susu peternak Ciwidey berhasil', now() - interval '1 day 2 hours'),
-        ('${U.batchCold6}', 'HT90-4XEI-RM1U-6Y9A', '${U.pointPabrikKarawang}', '${U.userFactoryStaff}',
+        ('${U.batchCold6}', 'HT90-4XEJ-RM1V-6Y9A', '${U.pointPabrikKarawang}', '${U.userFactoryStaff}',
          'TIDAK_SAH', 'Kode batch belum terdaftar pada jadwal muat hari ini', now() - interval '2 hours'),
-        ('${U.batchCold5}', 'GS89-3WDH-QL0T-5X8Z', '${U.pointHubCiwidey}', '${U.userProducerAdmin}',
+        ('${U.batchCold5}', 'GS89-3WDH-QK0T-5X8Z', '${U.pointHubCiwidey}', '${U.userProducerAdmin}',
          'ANOMALI', 'Verifikasi di luar jam penerimaan tangki bahan baku', now() - interval '3 days 4 hours'),
 
-        ('${U.batchRet1}', 'FM01-6HIV-RN7T-3O1M', '${U.pointRetailSegar}', '${U.userRetailerAdmin}',
+        ('${U.batchRet1}', 'FM01-6HJV-RN7T-301M', '${U.pointRetailSegar}', '${U.userRetailerAdmin}',
          'SAH', 'Penerimaan stok rak display chiller Segar Mart Flagship terverifikasi', now() - interval '3 hours'),
-        ('${U.batchRet2}', 'GN12-7IJW-SO8U-4P2N', '${U.pointRetailKelapaGading}', '${U.userRetailerAdmin}',
+        ('${U.batchRet2}', 'GN12-7JJW-S08V-4P2N', '${U.pointRetailKelapaGading}', '${U.userRetailerAdmin}',
          'SAH', 'Pemeriksaan stok barang non-cold chain toko Kelapa Gading berhasil', now() - interval '5 hours');
     `);
 

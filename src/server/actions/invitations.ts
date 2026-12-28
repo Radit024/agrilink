@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import type { PGlite } from "@electric-sql/pglite";
 import type { Session } from "../auth/session";
+import { canInviteRole } from "../auth/organization-admin";
 
 /**
  * Undangan & aktivasi akun internal (IMPLEMENTATION-PLAN §6.2) — invite-only.
@@ -35,7 +36,7 @@ export class InviteError extends Error {
 
 export const createInviteSchema = z.object({
   email: z.string().email(),
-  orgId: z.string().uuid(),
+  orgId: z.guid(),
   role: z.enum([
     "PRODUCER_ADMIN",
     "FACTORY_STAFF",
@@ -43,7 +44,7 @@ export const createInviteSchema = z.object({
     "RETAILER_ADMIN",
     "CONTRACT_ADMIN",
   ]),
-  createdByUserId: z.string().uuid(),
+  createdByUserId: z.guid(),
   ttlHours: z.number().int().min(1).max(168).default(48),
 });
 
@@ -99,11 +100,7 @@ export async function createManagedInvitation(
   session: Session,
 ): Promise<CreatedInvite> {
   const parsed = createInviteSchema.omit({ createdByUserId: true }).parse(input);
-  if (
-    !session.memberships.some(
-      (membership) => membership.orgId === parsed.orgId && administratorRoles.has(membership.role),
-    )
-  ) {
+  if (!canInviteRole(session, parsed.orgId, parsed.role)) {
     throw new InviteError("INVALID");
   }
   return createInvitation({ ...parsed, createdByUserId: session.user.id }, db);

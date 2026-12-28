@@ -19,9 +19,9 @@ import { ActionError } from "./errors";
  */
 
 const initiateSchema = z.object({
-  batchId: z.string().uuid(),
+  batchId: z.guid(),
   recipientWallet: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
-  recipientOrgId: z.string().uuid(),
+  recipientOrgId: z.guid(),
   expiresInHours: z.number().int().min(1).max(72).default(48),
 });
 
@@ -127,15 +127,16 @@ export async function initiateHandoff(
   if (active[0].n > 0) throw new ActionError("INPUT_INVALID"); // PENDING_HANDOFF_EXISTS
 
   const intentId = randomUUID();
-  const idempotencyKey = `handoff-init:${batchId}:${batch.custody_stage}`;
+  // Kunci per intent: pengajuan ulang setelah batal/kedaluwarsa adalah peristiwa baru.
+  // Pengajuan ganda yang masih aktif dicegah handoff_intents_one_active_uq.
+  const idempotencyKey = `handoff-init:${intentId}`;
   const expiresAt = new Date(Date.now() + expiresInHours * 3600_000);
 
   await db.query(
     `insert into handoff_intents
        (id, batch_id, from_stage, to_stage, sender_user_id, sender_wallet,
         recipient_wallet, recipient_org_id, status, idempotency_key, expires_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,'PENDING',$9,$10)
-     on conflict (idempotency_key) do nothing`,
+     values ($1,$2,$3,$4,$5,$6,$7,$8,'PENDING',$9,$10)`,
     [
       intentId,
       batchId,

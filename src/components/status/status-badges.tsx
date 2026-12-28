@@ -1,22 +1,24 @@
 import type { ReactNode } from "react";
+import { AlertTriangle, Check, Clock, ShieldAlert, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 
 /**
- * StatusBadge — DESIGN.md §9.3: tiga dimensi status terpisah
- * (distribusi, kondisi, kualitas data) + hasil akses. Selalu teks+ikon,
- * warna tidak pernah satu-satunya penanda.
+ * Status indicators (FigCraft Design System + Aturan Tanpa Pill Pastel):
+ * - ZERO pastel pill backgrounds and ZERO outer borders for non-interactive status labels
+ * - Uses a 6px geometric dot or 12-14px crisp vector icon + plain semantic text
+ * - Zero endless ping/pulse animations (R-19)
+ * - Always pairs icon/shape with human-readable Indonesian text (WCAG AA)
  */
 
 type Tone = "neutral" | "brand" | "info" | "compliant" | "warning" | "danger";
 
-const toneClasses: Record<Tone, string> = {
-  neutral: "bg-surface-muted text-ink-muted border-border",
-  brand: "bg-brand-soft text-brand border-brand/25",
-  info: "bg-info-soft text-info border-info/25",
-  compliant: "bg-compliant-soft text-compliant border-compliant/25",
-  warning: "bg-warning-soft text-warning border-warning/25",
-  danger: "bg-danger-soft text-danger border-danger/25",
+const textToneClasses: Record<Tone, string> = {
+  neutral: "text-ink-muted",
+  brand: "text-brand",
+  info: "text-info",
+  compliant: "text-compliant",
+  warning: "text-warning",
+  danger: "text-danger",
 };
 
 export interface StatusBadgeProps {
@@ -27,16 +29,15 @@ export interface StatusBadgeProps {
 
 export function StatusBadge({ tone, children, className }: StatusBadgeProps) {
   return (
-    <Badge
-      variant="outline"
+    <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold leading-4 shadow-none",
-        toneClasses[tone],
+        "inline-flex items-center gap-1.5 text-xs font-medium leading-4 whitespace-nowrap",
+        textToneClasses[tone],
         className,
       )}
     >
       {children}
-    </Badge>
+    </span>
   );
 }
 
@@ -46,25 +47,14 @@ export type DistributionBadgeValue = "DIDAFTARKAN" | "DALAM_DISTRIBUSI" | "SELES
 
 const distributionMap: Record<DistributionBadgeValue, { tone: Tone; label: string }> = {
   DIDAFTARKAN: { tone: "neutral", label: "Didaftarkan" },
-  DALAM_DISTRIBUSI: { tone: "brand", label: "Dalam distribusi" },
-  SELESAI: { tone: "info", label: "Selesai" },
+  DALAM_DISTRIBUSI: { tone: "neutral", label: "Dalam Distribusi" },
+  SELESAI: { tone: "neutral", label: "Diterima Retailer" },
 };
 
 export function DistributionStatusBadge({ value }: { value: DistributionBadgeValue }) {
   const m = distributionMap[value];
   return (
-    <StatusBadge tone={m.tone}>
-      {value === "DALAM_DISTRIBUSI" ? (
-        <span className="relative flex size-1.5">
-          <span
-            aria-hidden
-            className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-75"
-          />
-          <span aria-hidden className="relative inline-flex size-1.5 rounded-full bg-current" />
-        </span>
-      ) : (
-        <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      )}
+    <StatusBadge tone={m.tone} className="font-normal text-ink-muted">
       {m.label}
     </StatusBadge>
   );
@@ -74,29 +64,22 @@ export function DistributionStatusBadge({ value }: { value: DistributionBadgeVal
 
 export type ConditionBadgeValue = "NOT_EVALUATED" | "COMPLIANT" | "AT_RISK";
 
-const conditionMap: Record<ConditionBadgeValue, { tone: Tone; label: string; dot: string }> = {
-  NOT_EVALUATED: { tone: "neutral", label: "Belum dievaluasi", dot: "bg-ink-muted" },
-  COMPLIANT: { tone: "compliant", label: "Compliant", dot: "bg-compliant" },
-  AT_RISK: { tone: "warning", label: "At risk", dot: "bg-warning" },
+const conditionMap: Record<ConditionBadgeValue, { tone: Tone; label: string }> = {
+  NOT_EVALUATED: { tone: "neutral", label: "Belum dievaluasi" },
+  COMPLIANT: { tone: "compliant", label: "Sesuai Standar" },
+  AT_RISK: { tone: "warning", label: "Perlu Perhatian" },
 };
 
 export function ConditionStatusBadge({ value }: { value: ConditionBadgeValue }) {
   const m = conditionMap[value];
   return (
-    <StatusBadge tone={m.tone}>
+    <StatusBadge tone={m.tone} className="font-medium">
       {value === "AT_RISK" ? (
-        <span className="relative flex size-1.5">
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inline-flex h-full w-full animate-ping rounded-full opacity-75",
-              m.dot,
-            )}
-          />
-          <span aria-hidden className={cn("relative inline-flex size-1.5 rounded-full", m.dot)} />
-        </span>
+        <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
+      ) : value === "COMPLIANT" ? (
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-compliant-dot" />
       ) : (
-        <span aria-hidden className={cn("size-1.5 rounded-full", m.dot)} />
+        <Clock aria-hidden="true" className="size-3.5 shrink-0" />
       )}
       {m.label}
     </StatusBadge>
@@ -116,27 +99,83 @@ export function DataQualityStatusBadge({ value }: { value: DataQualityBadgeValue
   const m = dataQualityMap[value];
   return (
     <StatusBadge tone={m.tone}>
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      {value === "DATA_UNAVAILABLE" ? (
+        <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
+      ) : (
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ink-muted" />
+      )}
       {m.label}
     </StatusBadge>
   );
 }
 
-/* ---------- Hasil akses (SAH/TIDAK SAH/ANOMALI) ---------- */
+/* ---------- Status Audit / Blockchain Sync ---------- */
+
+export type ChainSyncBadgeValue = "CONFIRMED" | "PENDING" | "FAILED";
+
+export function ChainSyncStatusBadge({
+  value,
+  status,
+  className,
+}: {
+  value?: ChainSyncBadgeValue | string;
+  status?: ChainSyncBadgeValue | string;
+  className?: string;
+}) {
+  const v = value ?? status ?? "PENDING";
+  if (v === "CONFIRMED") {
+    return (
+      <StatusBadge tone="brand" className={className}>
+        <Check aria-hidden="true" className="size-3.5 shrink-0" />
+        Tercatat
+      </StatusBadge>
+    );
+  }
+  if (v === "FAILED") {
+    return (
+      <StatusBadge tone="danger" className={className}>
+        <XCircle aria-hidden="true" className="size-3.5 shrink-0" />
+        Gagal
+      </StatusBadge>
+    );
+  }
+  return (
+    <StatusBadge tone="neutral" className={className}>
+      <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+      Menunggu
+    </StatusBadge>
+  );
+}
+
+/* ---------- Hasil akses (SAH / TIDAK SAH / ANOMALI) ---------- */
 
 export type AccessBadgeValue = "SAH" | "TIDAK_SAH" | "ANOMALI";
 
 const accessMap: Record<AccessBadgeValue, { tone: Tone; label: string; hint: string }> = {
-  SAH: { tone: "compliant", label: "Sah", hint: "Kode, jadwal, dan lokasi sesuai" },
-  TIDAK_SAH: { tone: "danger", label: "Tidak sah", hint: "Periksa kode otorisasi Anda" },
-  ANOMALI: { tone: "warning", label: "Anomali", hint: "Periksa jadwal dan lokasi" },
+  SAH: { tone: "compliant", label: "Sah", hint: "Kode, jadwal, dan lokasi titik sesuai." },
+  TIDAK_SAH: {
+    tone: "danger",
+    label: "Tidak Sah",
+    hint: "Periksa kembali jadwal, titik distribusi, atau hubungi admin.",
+  },
+  ANOMALI: {
+    tone: "warning",
+    label: "Anomali",
+    hint: "Pemindaian di luar jadwal atau lokasi titik. Tercatat untuk peninjauan admin.",
+  },
 };
 
 export function AccessResultBadge({ value }: { value: AccessBadgeValue }) {
   const m = accessMap[value];
   return (
-    <StatusBadge tone={m.tone} className="uppercase">
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+    <StatusBadge tone={m.tone} className="font-medium">
+      {value === "SAH" ? (
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-compliant-dot" />
+      ) : value === "ANOMALI" ? (
+        <AlertTriangle aria-hidden="true" className="size-3.5 shrink-0" />
+      ) : (
+        <ShieldAlert aria-hidden="true" className="size-3.5 shrink-0" />
+      )}
       {m.label}
     </StatusBadge>
   );
@@ -146,14 +185,14 @@ export function accessHint(value: AccessBadgeValue): string {
   return accessMap[value].hint;
 }
 
-/* ---------- Sumber ---------- */
+/* ---------- Sumber (Plain muted text metadata, no pastel pill) ---------- */
 
-export function SourceBadge({ source = "SIMULATOR" }: { source?: string }) {
+export function SourceBadge({ source = "Data simulator" }: { source?: string }) {
+  const normalized = source.toUpperCase() === "SIMULATOR" ? "Data simulator" : source;
   return (
-    <StatusBadge tone="info" className="font-mono tracking-wide">
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
-      {source}
-    </StatusBadge>
+    <span className="inline-flex items-center gap-1.5 text-xs font-normal text-ink-muted">
+      {normalized}
+    </span>
   );
 }
 
@@ -162,7 +201,7 @@ export function SourceBadge({ source = "SIMULATOR" }: { source?: string }) {
 export type HandoffIntentBadgeValue = "PENDING" | "CONFIRMED" | "CANCELLED" | "EXPIRED" | "FAILED";
 
 const handoffMap: Record<HandoffIntentBadgeValue, { tone: Tone; label: string }> = {
-  PENDING: { tone: "warning", label: "Menunggu penerimaan" },
+  PENDING: { tone: "warning", label: "Menunggu konfirmasi" },
   CONFIRMED: { tone: "compliant", label: "Dikonfirmasi" },
   CANCELLED: { tone: "neutral", label: "Dibatalkan" },
   EXPIRED: { tone: "neutral", label: "Kedaluwarsa" },
@@ -173,10 +212,14 @@ export function HandoffIntentBadge({ value }: { value: HandoffIntentBadgeValue }
   const m = handoffMap[value];
   return (
     <StatusBadge tone={m.tone}>
-      {value === "PENDING" ? (
-        <span aria-hidden className="size-1.5 rounded-full bg-current ring-2 ring-current/30" />
+      {value === "CONFIRMED" ? (
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-compliant-dot" />
+      ) : value === "PENDING" ? (
+        <Clock aria-hidden="true" className="size-3.5 shrink-0" />
+      ) : value === "FAILED" ? (
+        <XCircle aria-hidden="true" className="size-3.5 shrink-0" />
       ) : (
-        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+        <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-ink-tertiary" />
       )}
       {m.label}
     </StatusBadge>
@@ -187,8 +230,8 @@ export function HandoffIntentBadge({ value }: { value: HandoffIntentBadgeValue }
 
 export function HandlingModeBadge({ mode }: { mode: "COLD_CHAIN" | "NON_COLD_CHAIN" }) {
   return (
-    <StatusBadge tone={mode === "COLD_CHAIN" ? "brand" : "neutral"}>
-      {mode === "COLD_CHAIN" ? "Cold chain" : "Non-cold chain"}
-    </StatusBadge>
+    <span className="inline-flex items-center text-xs font-medium text-ink-muted">
+      {mode === "COLD_CHAIN" ? "Rantai dingin" : "Non-rantai dingin"}
+    </span>
   );
 }

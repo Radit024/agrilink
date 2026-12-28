@@ -29,6 +29,8 @@ export async function reconcileChainWrites(
   db: DbAdapter,
   chain: ChainReader,
   maxAgeHours = 24,
+  /** Batasi ke satu referensi (konfirmasi langsung setelah pengguna mengirim). */
+  referenceId: string | null = null,
 ): Promise<ReconcileReport> {
   const pending = await db.query<{
     id: string;
@@ -39,7 +41,8 @@ export async function reconcileChainWrites(
   }>(
     `select tr.id, tr.chain_tx_hash, tr.created_at, tr.event_type, b.chain_batch_key
      from transaction_references tr join batches b on b.id = tr.batch_id
-     where tr.chain_sync_status = 'PENDING'`,
+     where tr.chain_sync_status = 'PENDING' and ($1::uuid is null or tr.id = $1::uuid)`,
+    [referenceId],
   );
 
   const report: ReconcileReport = { confirmed: 0, stillPending: 0, failed: 0 };

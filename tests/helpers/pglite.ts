@@ -7,6 +7,8 @@ const MIGRATIONS = [
   "0001_core_schema.sql",
   "0002_rls_grants.sql",
   "0003_invitation_revocation.sql",
+  "0004_alert_followups.sql",
+  "0005_condition_not_evaluated.sql",
 ];
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 

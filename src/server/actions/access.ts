@@ -21,7 +21,7 @@ void argon2Params; // verify pakai param tersimpan di hash
 const verifyAccessSchema = z.object({
   publicId: z.string().regex(PUBLIC_ID_REGEX),
   code: z.string().min(6).max(128), // tidak pernah dilog/disimpan
-  locationId: z.string().uuid(),
+  locationId: z.guid(),
 });
 
 export interface VerifyAccessResult {
@@ -74,7 +74,10 @@ export async function verifyAccess(
 
   // (5) penugasan titik (P4): user harus ditugaskan di titik verifikasi
   const assignment = await db.query<{ n: number }>(
-    `select count(*)::int as n from point_assignments where user_id = $1 and point_id = $2`,
+    `select count(*)::int as n from point_assignments a
+     join distribution_points p on p.id = a.point_id
+     where a.user_id = $1 and a.point_id = $2 and p.is_active = true
+       and exists (select 1 from memberships m where m.user_id = a.user_id and m.org_id = p.org_id and m.role != 'CONTRACT_ADMIN')`,
     [session.user.id, locationId],
   );
   if (assignment[0].n === 0) {
@@ -117,8 +120,8 @@ export async function verifyAccess(
   const scheduleRows = codeRecord
     ? await db.query<{ n: number }>(
         `select count(*)::int as n from distribution_point_schedules
-         where point_id = $1 and weekday = extract(dow from $2::timestamptz)
-           and start_time <= ($2::timestamptz)::time and end_time >= ($2::timestamptz)::time`,
+         where point_id = $1 and weekday = extract(dow from $2::timestamptz at time zone 'Asia/Jakarta')
+           and start_time <= ($2::timestamptz at time zone 'Asia/Jakarta')::time and end_time >= ($2::timestamptz at time zone 'Asia/Jakarta')::time`,
         [codeRecord.point_id, now.toISOString()],
       )
     : [];

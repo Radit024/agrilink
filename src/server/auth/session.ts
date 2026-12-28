@@ -104,7 +104,7 @@ export function assertBatchOrg(batchOrgId: string, session: Session): void {
 /** Skema input umum undangan. */
 export const invitationSchema = z.object({
   email: z.string().email(),
-  orgId: z.string().uuid(),
+  orgId: z.guid(),
   role: z.enum([
     "PRODUCER_ADMIN",
     "FACTORY_STAFF",

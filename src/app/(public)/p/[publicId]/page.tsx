@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { Check, Clock, ExternalLink, Info } from "lucide-react";
 import { normalizePublicId } from "@/modules/public-id";
 import { getPublicBatchByPublicId, type PublicBatchView } from "@/server/actions/public-batch";
 import { getDbAdapter } from "@/server/db/adapter";
-import { notFound } from "next/navigation";
-import Link from "next/link";
-import { CheckCircle2, ChevronLeft, ExternalLink, Info, ShieldCheck } from "lucide-react";
+import { BrandLogo, BrandWordmark } from "@/components/brand/brand-logo";
 import {
   ConditionStatusBadge,
   DataQualityStatusBadge,
   DistributionStatusBadge,
-  SourceBadge,
 } from "@/components/status/status-badges";
 import { TraceId } from "@/components/status/trace-id";
-import { StaggerContainer, StaggerItem, MotionCard } from "@/components/motion/motion-container";
+import { buttonVariants } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +22,13 @@ export async function generateMetadata({
   params: Promise<{ publicId: string }>;
 }): Promise<Metadata> {
   const { publicId } = await params;
-  return { title: `Detail batch ${publicId.slice(0, 9)}…` };
+  return { title: `Riwayat Publik ${publicId.slice(0, 9)}` };
 }
 
 /**
- * Halaman publik QR (DESIGN.md): mobile-first, tanpa shell internal, tanpa
- * login. Kartu hasil → penjelasan status → timeline tersanitasi →
- * disclosure Batasan informasi. Tidak ada lokasi presisi, identitas
- * petugas, atau kontrol organisasi. 404 netral via notFound().
+ * Halaman publik QR (tanpa login/wallet, proyeksi tersanitasi sesuai K9 & FigCraft):
+ * Mobile single-column & Desktop 2-column (Ringkasan + Perjalanan Distribusi di kiri,
+ * Bukti Audit Publik + Batasan Informasi di kanan).
  */
 export default async function PublicBatchPage({
   params,
@@ -44,189 +43,281 @@ export default async function PublicBatchPage({
   const batch = await getPublicBatchByPublicId(db, publicId);
   if (!batch) notFound();
 
+  const explorerUrl = batch.chainTxHash
+    ? `https://amoy.polygonscan.com/tx/${batch.chainTxHash}`
+    : null;
+
   return (
-    <div className="min-h-screen bg-background pb-10">
-      {/* Top bar mobile publik */}
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-border bg-card px-4">
-        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded bg-brand text-primary-foreground">
-          <ChevronLeft aria-hidden className="hidden" />
-          <svg
-            aria-hidden
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="size-4"
-          >
-            <rect x="3" y="3" width="7" height="7" rx="1" />
-            <path d="M14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" />
-          </svg>
-        </span>
-        <span className="text-sm font-semibold text-ink">Detail batch</span>
-        <span className="ml-auto">
-          <SourceBadge />
-        </span>
+    <div className="min-h-dvh bg-background pb-12">
+      {/* Sticky Public Header */}
+      <header className="sticky top-0 z-20 border-b border-border bg-card">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size={32} />
+            <BrandWordmark className="text-base" />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-medium text-ink-muted">Riwayat Publik</span>
+            <Link
+              href="/tentang"
+              className={buttonVariants({
+                variant: "outline",
+                size: "sm",
+                className: "hidden h-9 rounded-full px-3.5 text-xs sm:inline-flex",
+              })}
+            >
+              Batas Informasi
+            </Link>
+          </div>
+        </div>
       </header>
 
-      <StaggerContainer className="mx-auto w-full max-w-[480px] space-y-4 px-4 pt-6">
-        {/* Kartu identitas batch */}
-        <StaggerItem>
-          <MotionCard
-            className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-[#D0D5DD] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)]"
-            aria-label="Identitas batch"
-          >
-            <p className="text-xs text-ink-muted">Produk / kategori</p>
-            <p className="mt-0.5 text-base font-semibold text-ink">{batch.categoryName}</p>
-            <div className="mt-2 flex items-center gap-1.5">
-              <span className="text-xs text-ink-muted">ID:</span>
-              <TraceId value={batch.publicId} label="ID publik" />
-            </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              <DistributionStatusBadge value={batch.distributionStatus} />
-              <ConditionStatusBadge value={batch.conditionStatus} />
-              <DataQualityStatusBadge value={batch.dataQualityStatus} />
-            </div>
-            {batch.paused ? (
-              <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-xs text-ink-muted">
-                Pencatatan status terkini ditunda sementara.
-              </p>
-            ) : null}
-          </MotionCard>
-        </StaggerItem>
-
-        {/* Penjelasan status */}
-        <StaggerItem>
-          <MotionCard
-            className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-[#D0D5DD] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)]"
-            aria-label="Penjelasan status"
-          >
-            <h2 className="text-sm font-semibold text-ink">Status batch</h2>
-            <p className="mt-1.5 text-xs leading-5 text-ink-muted">{statusExplanation(batch)}</p>
-            <p className="mt-2 rounded-lg bg-info-soft px-3 py-2 text-xs leading-4 text-info">
-              Status menunjukkan evaluasi atas data kondisi yang tercatat.
-            </p>
-          </MotionCard>
-        </StaggerItem>
-
-        {/* Timeline tersanitasi */}
-        <StaggerItem>
-          <MotionCard
-            className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-[#D0D5DD] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)]"
-            aria-label="Riwayat tercatat"
-          >
-            <h2 className="text-sm font-semibold text-ink">Riwayat tercatat</h2>
-            <ol className="mt-3 space-y-3">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2
-                  aria-hidden
-                  className={`mt-0.5 size-4 shrink-0 ${
-                    batch.custodyStage >= 0 ? "text-brand" : "text-ink-muted"
-                  }`}
-                />
-                <div>
-                  <p className="text-sm font-medium text-ink">Pabrik</p>
-                  <p className="text-xs text-ink-muted">
-                    Batch didaftarkan {formatDate(batch.createdAt)}
-                  </p>
-                </div>
-              </li>
-              {timelineStage(batch, 1, "Diterima distributor")}
-              {timelineStage(batch, 2, "Diterima retailer")}
-            </ol>
-          </MotionCard>
-        </StaggerItem>
-
-        {/* Verifikasi On-Chain di Scanner */}
-        {batch.chainTxHash ? (
-          <StaggerItem>
-            <MotionCard
-              className="rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-[#D0D5DD] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)]"
-              aria-label="Verifikasi blockchain"
+      <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Column (7 cols): Ringkasan Produk + Perjalanan Distribusi */}
+          <div className="space-y-6 lg:col-span-7">
+            {/* Ringkasan Produk & Status */}
+            <section
+              aria-label="Ringkasan produk dan status"
+              className="rounded-[20px] border border-border bg-card p-5 sm:p-6"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="size-4 text-[#1570EF]" />
-                  <h2 className="text-sm font-semibold text-ink">Verifikasi On-Chain</h2>
+              <div>
+                <h1 className="text-2xl font-semibold tracking-tight text-ink">
+                  {batch.categoryName}
+                </h1>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  <span>ID Publik:</span>
+                  <TraceId value={batch.publicId} label="ID publik" />
                 </div>
-                <a
-                  href={`https://amoy.polygonscan.com/tx/${batch.chainTxHash}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#1570EF] hover:underline"
-                >
-                  Cek di Scanner
-                  <ExternalLink className="size-3" />
-                </a>
               </div>
-              <p className="mt-2 text-xs leading-5 text-ink-muted">
-                Catatan integritas batch ini telah terverifikasi dan tercatat pada buku besar
-                terdistribusi Polygon Amoy.
+
+              <div className="mt-5 divide-y divide-border border-t border-border">
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3.5">
+                  <div>
+                    <p className="text-xs text-ink-muted">Kondisi Tercatat (Simulator)</p>
+                    <div className="mt-1">
+                      <ConditionStatusBadge value={batch.conditionStatus} />
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <DataQualityStatusBadge value={batch.dataQualityStatus} />
+                    <p className="mt-0.5 text-[11px] text-ink-muted tnum">
+                      {batch.lastReadingAt
+                        ? `Bacaan terakhir ${formatDate(batch.lastReadingAt)}`
+                        : "Belum ada pembacaan"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3.5">
+                  <div>
+                    <p className="text-xs text-ink-muted">Keaslian Catatan Digital</p>
+                    <p
+                      className={`mt-1 inline-flex items-center gap-1.5 text-sm font-medium ${
+                        batch.chainTxHash ? "text-brand" : "text-ink-muted"
+                      }`}
+                    >
+                      {batch.chainTxHash ? (
+                        <>
+                          <Check aria-hidden className="size-4 shrink-0" />
+                          <span>Tercatat di Blockchain</span>
+                        </>
+                      ) : (
+                        <>
+                          <Clock aria-hidden className="size-4 shrink-0" />
+                          <span>Menunggu Konfirmasi Jaringan</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-ink-muted">Tahap Distribusi</p>
+                    <div className="mt-1">
+                      <DistributionStatusBadge value={batch.distributionStatus} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-4 text-xs leading-5 text-ink-muted">{statusExplanation(batch)}</p>
+
+              {batch.paused ? (
+                <p className="mt-3 text-xs font-medium text-warning">
+                  Pencatatan status terkini sedang ditunda sementara.
+                </p>
+              ) : null}
+            </section>
+
+            {/* Perjalanan Distribusi (Timeline Tersanitasi) */}
+            <section
+              aria-label="Perjalanan distribusi"
+              className="rounded-[20px] border border-border bg-card p-5 sm:p-6"
+            >
+              <h2 className="text-base font-semibold text-ink">Perjalanan Distribusi</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Urutan serah terima tercatat antar tahap rantai pasok tanpa lokasi presisi
               </p>
-              <div className="mt-3 flex items-center justify-between rounded-lg bg-surface-muted p-2.5">
-                <span className="text-[11px] font-medium text-ink-muted">Hash Transaksi:</span>
-                <TraceId value={batch.chainTxHash} isTx={true} label="Tx Hash" />
+
+              <ol className="mt-5 space-y-0">
+                <li className="relative flex items-start gap-3.5 pb-6">
+                  <span
+                    aria-hidden
+                    className="absolute left-[5px] top-4 h-[calc(100%-0.5rem)] w-px bg-border"
+                  />
+                  <span
+                    aria-hidden
+                    className="relative z-10 mt-1.5 size-2.5 shrink-0 rounded-full bg-compliant"
+                  />
+                  <div>
+                    <p className="text-sm font-semibold text-ink">Didaftarkan oleh Produsen</p>
+                    <p className="mt-0.5 text-xs text-ink-muted tnum">
+                      Pabrik · {formatDate(batch.createdAt)}
+                    </p>
+                  </div>
+                </li>
+
+                {timelineStage(batch, 1, "Diterima Distributor", false)}
+                {timelineStage(batch, 2, "Tiba di Titik Penjualan (Retailer)", true)}
+              </ol>
+            </section>
+          </div>
+
+          {/* Right Column (5 cols): Bukti Audit Publik + Batasan Informasi */}
+          <aside className="space-y-6 lg:col-span-5">
+            {/* Bukti Audit Publik */}
+            <section
+              aria-label="Bukti audit publik"
+              className="rounded-[20px] border border-border bg-card p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-ink">Bukti Audit Publik</h2>
+                <span
+                  className={`inline-flex items-center gap-1 text-xs font-medium ${
+                    batch.chainTxHash ? "text-brand" : "text-ink-muted"
+                  }`}
+                >
+                  {batch.chainTxHash ? (
+                    <>
+                      <Check aria-hidden className="size-3.5" />
+                      Tercatat
+                    </>
+                  ) : (
+                    <>
+                      <Clock aria-hidden className="size-3.5" />
+                      Menunggu
+                    </>
+                  )}
+                </span>
               </div>
-            </MotionCard>
-          </StaggerItem>
-        ) : null}
 
-        {/* Batasan informasi — persisten */}
-        <StaggerItem>
-          <MotionCard
-            className="rounded-xl border border-border bg-surface-muted p-4 transition-all duration-200"
-            aria-label="Batasan informasi"
-          >
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-              <Info aria-hidden className="size-4 text-info" />
-              Batasan informasi
-            </h2>
-            <ul className="mt-2 list-inside list-disc space-y-1.5 text-xs leading-5 text-ink-muted">
-              <li>
-                Data kondisi berasal dari sumber{" "}
-                <span className="font-medium text-info">SIMULATOR</span>, bukan sensor fisik; status
-                adalah evaluasi atas data tercatat.
-              </li>
-              <li>
-                Status compliant tidak berarti produk aman dikonsumsi — informasi ini bukan
-                sertifikasi keamanan pangan.
-              </li>
-              <li>Riwayat menampilkan titik distribusi secara umum tanpa lokasi presisi.</li>
-              <li>QR dapat disalin; sistem tidak menyimpulkan keaslian fisik produk.</li>
-            </ul>
-          </MotionCard>
-        </StaggerItem>
+              <p className="mt-2 text-xs leading-5 text-ink-muted">
+                Referensi transaksi mencatat integritas catatan digital di jaringan Polygon Amoy.
+              </p>
 
-        <footer className="pt-2 text-center">
-          <Link href="/" className="text-xs text-ink-muted underline-offset-2 hover:underline">
-            Tentang ketertelusuran distribusi pangan
-          </Link>
-        </footer>
-      </StaggerContainer>
+              {batch.chainTxHash ? (
+                <div className="mt-4 space-y-4">
+                  <div className="rounded-[12px] border border-border bg-surface-muted px-3 py-2.5">
+                    <TraceId
+                      value={batch.chainTxHash}
+                      isTx={true}
+                      label="Hash transaksi publik"
+                      className="w-full justify-between"
+                    />
+                  </div>
+                  {explorerUrl ? (
+                    <a
+                      href={explorerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonVariants({
+                        variant: "outline",
+                        className: "h-10 w-full rounded-full text-xs font-medium",
+                      })}
+                    >
+                      Buka di Polygonscan
+                      <ExternalLink aria-hidden className="size-3.5" />
+                    </a>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-[12px] border border-border bg-surface-muted px-3 py-2.5 text-xs text-ink-muted">
+                  Hash transaksi belum tersedia. Bukti akan tampil setelah transaksi dikonfirmasi.
+                </p>
+              )}
+            </section>
+
+            {/* Batasan Informasi */}
+            <section
+              aria-label="Batasan informasi"
+              className="rounded-[20px] border border-border bg-surface-muted p-5"
+            >
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <Info aria-hidden className="size-4 shrink-0 text-ink-muted" />
+                Batasan Informasi
+              </h2>
+              <ul className="mt-3 list-inside list-disc space-y-2 text-xs leading-5 text-ink-muted">
+                <li>
+                  Data kondisi berasal dari simulator sistem, bukan sensor fisik. Status merupakan
+                  evaluasi atas data tercatat.
+                </li>
+                <li>
+                  Status sesuai standar tidak berarti produk aman dikonsumsi. Informasi ini bukan
+                  sertifikasi keamanan pangan.
+                </li>
+                <li>
+                  Riwayat menampilkan tahap distribusi secara umum tanpa lokasi presisi maupun
+                  identitas petugas.
+                </li>
+                <li>QR dapat disalin; sistem tidak menyimpulkan keaslian fisik kemasan produk.</li>
+              </ul>
+            </section>
+
+            <Link
+              href="/tentang"
+              className={buttonVariants({
+                variant: "outline",
+                className: "h-12 w-full rounded-full text-sm font-medium text-brand",
+              })}
+            >
+              Pelajari Cara Kerja &amp; Batas Klaim
+            </Link>
+          </aside>
+        </div>
+      </main>
     </div>
   );
 }
 
-function timelineStage(batch: PublicBatchView, stage: number, label: string) {
+function timelineStage(batch: PublicBatchView, stage: number, heading: string, isLast: boolean) {
   const event = batch.timeline.find((t) => t.toStage === stage);
-  const pending = batch.custodyStage === stage - 1 && !event;
+  const isWaiting = batch.custodyStage === stage - 1 && !event;
+  const dotClass = event
+    ? stage === 2
+      ? "bg-compliant"
+      : "bg-brand"
+    : isWaiting
+      ? "bg-warning"
+      : "bg-ink-tertiary";
+
   return (
-    <li className="flex items-start gap-2.5">
+    <li className={`relative flex items-start gap-3.5 ${isLast ? "" : "pb-6"}`}>
+      {!isLast ? (
+        <span
+          aria-hidden
+          className="absolute left-[5px] top-4 h-[calc(100%-0.5rem)] w-px bg-border"
+        />
+      ) : null}
       <span
         aria-hidden
-        className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 ${
-          event
-            ? "border-brand bg-brand"
-            : pending
-              ? "border-warning bg-warning-soft ring-4 ring-amber-400/20 animate-pulse"
-              : "border-border bg-card"
-        }`}
+        className={`relative z-10 mt-1.5 size-2.5 shrink-0 rounded-full ${dotClass}`}
       />
       <div>
-        <p className="text-sm font-medium text-ink">{stage === 1 ? "Distributor" : "Retailer"}</p>
-        <p className="text-xs text-ink-muted">
+        <p className="text-sm font-semibold text-ink">{heading}</p>
+        <p className="mt-0.5 text-xs text-ink-muted tnum">
           {event
-            ? `${label} ${formatDate(event.confirmedAt)}`
-            : pending
+            ? `${stage === 1 ? "Distributor" : "Retailer"} · ${formatDate(event.confirmedAt)}`
+            : isWaiting
               ? "Menunggu penerimaan"
               : "Belum tercatat"}
         </p>
@@ -239,7 +330,7 @@ function statusExplanation(batch: PublicBatchView): string {
   const parts: string[] = [];
   switch (batch.distributionStatus) {
     case "DIDAFTARKAN":
-      parts.push("Batch terdaftar dan masih di titik asal (pabrik).");
+      parts.push("Batch terdaftar dan masih berada di titik asal pabrik.");
       break;
     case "DALAM_DISTRIBUSI":
       parts.push("Batch sedang berada di jalur distribusi.");
@@ -250,16 +341,14 @@ function statusExplanation(batch: PublicBatchView): string {
   }
   switch (batch.conditionStatus) {
     case "NOT_EVALUATED":
-      parts.push("Kondisi belum dievaluasi karena belum ada pembacaan tercatat.");
+      parts.push("Kondisi tidak dinilai karena data wajib belum tersedia.");
       break;
     case "COMPLIANT":
-      parts.push(
-        "Data kondisi tercatat sesuai batas profil selama perjalanan (sesuai data kondisi tercatat).",
-      );
+      parts.push("Data kondisi tercatat sesuai batas profil standar selama perjalanan.");
       break;
     case "AT_RISK":
       parts.push(
-        "Terdapat data kondisi tercatat di luar batas profil — tindak lanjut distribusi disarankan.",
+        "Terdapat data kondisi tercatat di luar batas profil. Tindak lanjut distribusi disarankan.",
       );
       break;
   }
@@ -271,7 +360,10 @@ function statusExplanation(batch: PublicBatchView): string {
 
 function formatDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(new Date(iso));
+    return new Intl.DateTimeFormat("id-ID", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(iso));
   } catch {
     return iso;
   }

@@ -14,8 +14,8 @@ import type { Session } from "../auth/session";
  */
 
 const registerBatchSchema = z.object({
-  categoryId: z.string().uuid(),
-  profileId: z.string().uuid(),
+  categoryId: z.guid(),
+  profileId: z.guid(),
   batchCode: z
     .string()
     .min(3)

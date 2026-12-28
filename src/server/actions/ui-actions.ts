@@ -4,9 +4,18 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { registerBatch, type RegisterBatchResult } from "@/server/actions/batches";
 import { cancelHandoff, confirmHandoff, initiateHandoff } from "@/server/actions/handoffs";
+import { updateAlertFollowup, type AlertFollowupStatus } from "@/server/actions/alert-followups";
 import { getDbAdapter } from "@/server/db/adapter";
 import { APP_SESSION_COOKIE, readAppSession } from "@/server/auth/app-session";
 import { ActionError } from "@/server/actions/errors";
+import { managedOrganizationIds } from "@/server/auth/organization-admin";
+import {
+  prepareChainCall,
+  recordChainTransaction,
+  type PreparedChainCall,
+} from "@/server/chain/submit";
+import { createOrganizationProfile, assignPointUser } from "./organization-setup";
+import { z } from "zod";
 
 /**
  * Server Action wrappers untuk form UI: baca sesi dari cookie, inject
@@ -37,6 +46,8 @@ function friendly(code: string): string {
       return "Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi.";
     case "MFA_REQUIRED":
       return "Verifikasi tambahan diperlukan.";
+    case "CHAIN_ORDER":
+      return "Bukti blockchain sebelumnya pada batch ini belum terkonfirmasi.";
     default:
       return "Tindakan belum dapat diselesaikan. Coba lagi.";
   }
@@ -53,6 +64,7 @@ export interface UiActionErr {
 export type UiActionResult<T> = UiActionOk<T> | UiActionErr;
 
 function toError(e: unknown): UiActionErr {
+  if (e instanceof z.ZodError) return { ok: false, error: friendly("INPUT_INVALID") };
   if (e instanceof ActionError) return { ok: false, error: friendly(e.code) };
   console.error("[ui-action]", e instanceof Error ? e.message : e);
   return { ok: false, error: "Tindakan belum dapat diselesaikan. Coba lagi." };
@@ -75,14 +87,31 @@ export async function uiRegisterBatch(
 
 export async function uiInitiateHandoff(
   input: unknown,
-): Promise<UiActionResult<{ intentId: string; expiresAt: string }>> {
+): Promise<
+  UiActionResult<{ intentId: string; expiresAt: string; transactionReferenceId: string }>
+> {
   try {
     const session = await requireUiSession();
     const db = await getDbAdapter();
     const data = await initiateHandoff(input, db, session);
+    if (
+      typeof input === "object" &&
+      input !== null &&
+      "batchId" in input &&
+      typeof input.batchId === "string"
+    ) {
+      revalidatePath(`/mainapp/batch/${input.batchId}`);
+    }
     revalidatePath("/mainapp/serah-terima");
     revalidatePath("/mainapp/batch");
-    return { ok: true, data: { intentId: data.intentId, expiresAt: data.expiresAt.toISOString() } };
+    return {
+      ok: true,
+      data: {
+        intentId: data.intentId,
+        expiresAt: data.expiresAt.toISOString(),
+        transactionReferenceId: data.transactionReferenceId,
+      },
+    };
   } catch (e) {
     return toError(e);
   }
@@ -90,7 +119,7 @@ export async function uiInitiateHandoff(
 
 export async function uiConfirmHandoff(
   batchId: string,
-): Promise<UiActionResult<{ intentId: string }>> {
+): Promise<UiActionResult<{ intentId: string; transactionReferenceId: string }>> {
   try {
     const session = await requireUiSession();
     const db = await getDbAdapter();
@@ -98,26 +127,93 @@ export async function uiConfirmHandoff(
     revalidatePath("/mainapp/serah-terima");
     revalidatePath("/mainapp/batch");
     revalidatePath(`/mainapp/batch/${batchId}`);
-    return { ok: true, data: { intentId: data.intentId } };
+    return {
+      ok: true,
+      data: { intentId: data.intentId, transactionReferenceId: data.transactionReferenceId },
+    };
   } catch (e) {
     return toError(e);
   }
 }
 
-export async function uiCancelHandoff(batchId: string): Promise<UiActionResult<{ ok: true }>> {
+export async function uiCancelHandoff(
+  batchId: string,
+): Promise<UiActionResult<{ transactionReferenceId: string }>> {
   try {
     const session = await requireUiSession();
     const db = await getDbAdapter();
-    await cancelHandoff(batchId, db, session);
+    const data = await cancelHandoff(batchId, db, session);
+    revalidatePath(`/mainapp/batch/${batchId}`);
     revalidatePath("/mainapp/serah-terima");
     revalidatePath("/mainapp/batch");
-    return { ok: true, data: { ok: true } };
+    return { ok: true, data };
+  } catch (e) {
+    return toError(e);
+  }
+}
+
+export async function uiPrepareChainCall(
+  transactionReferenceId: string,
+): Promise<UiActionResult<PreparedChainCall>> {
+  try {
+    const session = await requireUiSession();
+    return {
+      ok: true,
+      data: await prepareChainCall(await getDbAdapter(), session, transactionReferenceId),
+    };
+  } catch (e) {
+    return toError(e);
+  }
+}
+
+export async function uiRecordChainTransaction(
+  transactionReferenceId: string,
+  txHash: string,
+): Promise<UiActionResult<{ status: string }>> {
+  try {
+    const session = await requireUiSession();
+    return {
+      ok: true,
+      data: await recordChainTransaction(
+        await getDbAdapter(),
+        session,
+        transactionReferenceId,
+        txHash,
+      ),
+    };
   } catch (e) {
     return toError(e);
   }
 }
 
 const argon2Params = { memoryCost: 19456, timeCost: 2, parallelism: 1 };
+
+export async function uiCreateOrganizationProfile(
+  input: unknown,
+): Promise<UiActionResult<{ id: string }>> {
+  try {
+    const session = await requireUiSession();
+    const data = await createOrganizationProfile(input, await getDbAdapter(), session);
+    revalidatePath("/mainapp/pengaturan");
+    revalidatePath("/mainapp/batch");
+    return { ok: true, data };
+  } catch (e) {
+    return toError(e);
+  }
+}
+
+export async function uiAssignPointUser(input: unknown): Promise<UiActionResult<{ ok: true }>> {
+  try {
+    const session = await requireUiSession();
+    await assignPointUser(input, await getDbAdapter(), session);
+    revalidatePath("/mainapp/pengaturan");
+    revalidatePath("/mainapp/titik-distribusi");
+    revalidatePath("/mainapp/verifikasi");
+    return { ok: true, data: { ok: true } };
+  } catch (e) {
+    return toError(e);
+  }
+}
 
 export async function uiCreateDistributionPoint(input: {
   publicName: string;
@@ -126,7 +222,7 @@ export async function uiCreateDistributionPoint(input: {
   try {
     const session = await requireUiSession();
     const db = await getDbAdapter();
-    const orgId = session.memberships[0]?.orgId;
+    const orgId = managedOrganizationIds(session)[0];
     if (!orgId) throw new ActionError("ROLE_REQUIRED");
     if (!input.publicName || input.publicName.trim().length < 3) {
       throw new ActionError("INPUT_INVALID");
@@ -152,13 +248,20 @@ export async function uiAddSchedule(input: {
   try {
     const session = await requireUiSession();
     const db = await getDbAdapter();
-    const orgIds = session.memberships.map((m) => m.orgId);
+    const orgIds = managedOrganizationIds(session);
     const pt = await db.query<{ id: string }>(
       `select id from distribution_points where id = $1 and org_id = any($2::uuid[])`,
       [input.pointId, orgIds],
     );
     if (pt.length === 0) throw new ActionError("NOT_FOUND");
-    if (input.weekday < 0 || input.weekday > 6 || !input.startTime || !input.endTime) {
+    if (
+      !Number.isInteger(input.weekday) ||
+      input.weekday < 0 ||
+      input.weekday > 6 ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.startTime) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.endTime) ||
+      input.startTime >= input.endTime
+    ) {
       throw new ActionError("INPUT_INVALID");
     }
     const rows = await db.query<{ id: string }>(
@@ -177,7 +280,7 @@ export async function uiDeleteSchedule(scheduleId: string): Promise<UiActionResu
   try {
     const session = await requireUiSession();
     const db = await getDbAdapter();
-    const orgIds = session.memberships.map((m) => m.orgId);
+    const orgIds = managedOrganizationIds(session);
     await db.query(
       `delete from distribution_point_schedules s
        using distribution_points p
@@ -186,6 +289,31 @@ export async function uiDeleteSchedule(scheduleId: string): Promise<UiActionResu
     );
     revalidatePath("/mainapp/titik-distribusi");
     return { ok: true, data: { ok: true } };
+  } catch (e) {
+    return toError(e);
+  }
+}
+
+export interface AlertFollowupInput {
+  batchId: string;
+  category: "AT_RISK" | "DATA_UNAVAILABLE" | "OPERATIONAL";
+  alertKey: string;
+  parameterCode?: string;
+  note?: string;
+}
+
+export async function uiUpdateAlertFollowup(
+  input: AlertFollowupInput,
+  status: AlertFollowupStatus,
+): Promise<UiActionResult<{ id: string; status: AlertFollowupStatus }>> {
+  try {
+    const session = await requireUiSession();
+    const db = await getDbAdapter();
+    const data = await updateAlertFollowup({ ...input, status }, db, session);
+    revalidatePath("/mainapp/peringatan");
+    revalidatePath(`/mainapp/batch/${input.batchId}`);
+    revalidatePath("/mainapp/dashboard");
+    return { ok: true, data };
   } catch (e) {
     return toError(e);
   }
@@ -202,7 +330,7 @@ export async function uiCreateAccessCode(input: {
     const { hash } = await import("@node-rs/argon2");
     const session = await requireUiSession();
     const db = await getDbAdapter();
-    const orgIds = session.memberships.map((m) => m.orgId);
+    const orgIds = managedOrganizationIds(session);
 
     const b = await db.query<{ id: string }>(
       `select id from batches where id = $1 and org_id = any($2::uuid[])`,

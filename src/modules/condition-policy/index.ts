@@ -1,3 +1,4 @@
+import { assessDataAvailability } from "./data-availability";
 import type { ConditionStatus, DataQualityStatus, ParameterCode } from "../shared-types";
 import type { PPM } from "../fixed-point";
 import type { ParameterRule, MonitoringProfile } from "../monitoring-profile";
@@ -7,7 +8,8 @@ import type { ParameterRule, MonitoringProfile } from "../monitoring-profile";
  *
  * Aturan (dari plan + K4/K5):
  * 1. Parameter wajib hilang / device OFFLINE/STALE / pembacaan stale
- *    → dataQualityStatus = DATA_UNAVAILABLE (tidak pernah "COMPLIANT" diam-diam).
+ *    → dataQualityStatus = DATA_UNAVAILABLE dan conditionStatus = NOT_EVALUATED,
+ *    kecuali data yang ada sudah membuktikan AT_RISK.
  * 2. Batas numerik INKLUSIF; nilai tepat min/max → reason AT_BOUNDARY (tetap dalam batas).
  * 3. Pelanggaran rule CRITICAL:
  *    - durasi < toleranceSeconds → STILL_IN_TOLERANCE (COMPLIANT)
@@ -57,26 +59,20 @@ export function evaluateCondition(
   let sawBoundary = false;
 
   // ---------- 1. Kualitas data ----------
-  let dataQuality: DataQualityStatus = "AVAILABLE";
-  if (latest.deviceHealth === "OFFLINE") {
-    dataQuality = "DATA_UNAVAILABLE";
-    reasons.push("DEVICE_OFFLINE");
-  } else if (latest.deviceHealth === "STALE") {
-    dataQuality = "DATA_UNAVAILABLE";
-    reasons.push("DEVICE_STALE");
-  } else {
-    const ageSec = (now.getTime() - latest.at.getTime()) / 1000;
-    if (ageSec > profile.staleAfterSeconds) {
-      dataQuality = "DATA_UNAVAILABLE";
-      reasons.push("READING_STALE");
-    }
-  }
-  for (const rule of profile.rules) {
-    if (rule.required && latest.values[rule.code] === undefined) {
-      dataQuality = "DATA_UNAVAILABLE";
-      reasons.push(`REQUIRED_PARAM_MISSING:${rule.code}`);
-    }
-  }
+  const availability = assessDataAvailability(
+    {
+      readAt: latest.at,
+      staleAfterSeconds: profile.staleAfterSeconds,
+      deviceHealth: latest.deviceHealth,
+      requiredCodes: profile.rules.filter((rule) => rule.required).map((rule) => rule.code),
+      measuredCodes: Object.keys(latest.values).filter(
+        (code) => latest.values[code as ParameterCode] !== undefined,
+      ),
+    },
+    now,
+  );
+  const dataQuality: DataQualityStatus = availability.dataQualityStatus;
+  reasons.push(...availability.reasons);
 
   // ---------- 2. Alert operasional ----------
   if (latest.doorState === "OPEN") alerts.push("DOOR_OPEN");
@@ -117,10 +113,13 @@ export function evaluateCondition(
   }
 
   // ---------- 4. Status & reason final ----------
-  const status: ConditionStatus = atRisk ? "AT_RISK" : "COMPLIANT";
+  const unavailable = dataQuality === "DATA_UNAVAILABLE";
+  const status: ConditionStatus = atRisk ? "AT_RISK" : unavailable ? "NOT_EVALUATED" : "COMPLIANT";
 
   if (atRisk) {
     reasons.unshift("OUT_OF_RANGE");
+  } else if (unavailable) {
+    // alasan ketersediaan data sudah tercatat; kondisi tidak dinilai
   } else if (violated.length > 0) {
     // pelanggaran CRITICAL aktif tapi masih dalam toleransi
     reasons.unshift("STILL_IN_TOLERANCE");

@@ -15,7 +15,8 @@ export class ActionError extends Error {
       | "NOT_FOUND"
       | "PAUSED"
       | "RATE_LIMITED"
-      | "MFA_REQUIRED",
+      | "MFA_REQUIRED"
+      | "CHAIN_ORDER",
   ) {
     super(code);
     this.name = "ActionError";

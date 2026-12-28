@@ -8,7 +8,7 @@ import type { MonitoringProfile } from "@/modules/monitoring-profile";
 export const runtime = "nodejs";
 
 const IngestSchema = z.object({
-  batchId: z.string().uuid(),
+  batchId: z.guid(),
   readAt: z.string().datetime(),
   deviceHealth: z.enum(["ONLINE", "OFFLINE", "STALE"]),
   scenario: z.string(),

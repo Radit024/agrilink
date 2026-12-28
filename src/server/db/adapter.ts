@@ -54,6 +54,8 @@ async function runMigrationsIfEmpty(db: PGlite) {
       "0001_core_schema.sql",
       "0002_rls_grants.sql",
       "0003_invitation_revocation.sql",
+      "0004_alert_followups.sql",
+      "0005_condition_not_evaluated.sql",
     ];
     for (const file of migrations) {
       const sql = await readFile(resolve(process.cwd(), "supabase/migrations", file), "utf8");
@@ -62,6 +64,23 @@ async function runMigrationsIfEmpty(db: PGlite) {
   } catch (err) {
     console.warn("[getDbAdapter] Gagal menjalankan migrasi otomatis:", err);
   }
+}
+
+/** Basis data lokal yang dibuat sebelum 0005 tetap memakai datanya; hanya CHECK yang diperbarui. */
+async function upgradeExisting(db: PGlite) {
+  const check = await db.query<{ definition: string }>(
+    `select pg_get_constraintdef(oid) as definition from pg_constraint
+     where conname = 'condition_evaluations_condition_status_check'`,
+  );
+  if (check.rows[0]?.definition.includes("NOT_EVALUATED")) return;
+  const { readFile } = await import("node:fs/promises");
+  const { resolve } = await import("node:path");
+  await db.exec(
+    await readFile(
+      resolve(process.cwd(), "supabase/migrations/0005_condition_not_evaluated.sql"),
+      "utf8",
+    ),
+  );
 }
 
 async function initPglite(): Promise<DbAdapter> {
@@ -90,6 +109,7 @@ async function initPglite(): Promise<DbAdapter> {
   }
 
   await runMigrationsIfEmpty(db);
+  await upgradeExisting(db);
 
   const adapter: DbAdapter = {
     query: async <T>(sql: string, params: unknown[] = []) =>
