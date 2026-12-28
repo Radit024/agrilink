@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
  * Security headers (Fase K, PRD): CSP, HSTS, X-Frame-Options DENY,
  * Referrer-Policy,Permissions-Policy. CSP memperbolehkan frame Privy
  * (auth modal) dan kamera (html5-qrcode) untuk fungsi inti.
+ * explorer-api.walletconnect.com: SDK Privy selalu mengambil registri
+ * wallet (metadata publik, GET tanpa kredensial) walau koneksi
+ * WalletConnect dimatikan (providers.tsx). Tanpa entri ini fetch
+ * ditolak CSP → TypeError: Failed to fetch di konsol browser.
  */
 const csp = [
   "default-src 'self'",
@@ -12,7 +16,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
   "img-src 'self' data: blob: https://challenges.cloudflare.com https://*.privy.io https://lh3.googleusercontent.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://auth.privy.io https://*.privy.io https://api.privy.io wss://relay.privy.io https://*.rpc.privy.systems https://challenges.cloudflare.com https://accounts.google.com",
+  "connect-src 'self' https://auth.privy.io https://*.privy.io https://api.privy.io wss://relay.privy.io https://*.rpc.privy.systems https://challenges.cloudflare.com https://accounts.google.com https://explorer-api.walletconnect.com",
   "frame-src https://auth.privy.io https://*.privy.io https://challenges.cloudflare.com https://accounts.google.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
@@ -22,9 +26,16 @@ const csp = [
 
 const nextConfig: NextConfig = {
   // PGlite (WASM fs access) tidak boleh di-bundle — import.meta.url pecah
-  serverExternalPackages: ["@electric-sql/pglite", "@node-rs/argon2"],
+  serverExternalPackages: [
+    "@electric-sql/pglite",
+    "@node-rs/argon2",
+    "postgres",
+    "@privy-io/node",
+    "node-cron",
+  ],
   experimental: {
-    optimizePackageImports: ["lucide-react", "recharts", "motion"],
+    optimizePackageImports: ["lucide-react", "recharts", "motion", "@base-ui/react"],
+    turbopackFileSystemCacheForDev: false,
   },
   async headers() {
     return [

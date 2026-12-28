@@ -29,6 +29,8 @@ const TABLES = [
   "transaction_references",
   "rate_limit_counters",
   "audit_logs",
+  "alert_followups",
+  "alert_followup_history",
 ];
 
 beforeAll(async () => {
