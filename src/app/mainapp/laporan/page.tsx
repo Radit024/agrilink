@@ -5,6 +5,7 @@ import { APP_SESSION_COOKIE, readAppSession } from "@/server/auth/app-session";
 import { getDbAdapter } from "@/server/db/adapter";
 import { getReportMetrics } from "@/server/queries/internal";
 import { formatDateTime } from "@/components/shared/handoff-timeline";
+import { eventText } from "@/lib/log-text";
 import { ConditionTrendChart } from "@/components/shared/trend-charts";
 import { StaggerContainer, StaggerItem, MotionCard } from "@/components/motion/motion-container";
 import { PrintReportButton } from "@/components/shared/print-report-button";
@@ -247,7 +248,9 @@ export default async function ReportsPage() {
                         {ev.batchCode || "–"}
                       </td>
                       <td className="py-3.5 px-4 text-xs">
-                        <span className="font-semibold text-[#344054]">{ev.eventType}</span>
+                        <span className="font-semibold text-[#344054]">
+                          {eventText(ev.eventType)}
+                        </span>
                       </td>
                       <td className="py-3.5 px-4 text-xs text-[#5D6679] tnum">
                         {formatDateTime(ev.eventTime)}

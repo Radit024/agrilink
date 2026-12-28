@@ -37,6 +37,7 @@ import {
 } from "@/components/shared/handoff-timeline";
 import { StatePanel } from "@/components/shared/state-panel";
 import { ComplianceCard, parameterLabel } from "@/components/shared/compliance-card";
+import { eventText, logText, logTextList } from "@/lib/log-text";
 import { BatchEventTimeline } from "@/components/shared/batch-event-timeline";
 import {
   ProfileConditionCharts,
@@ -57,13 +58,6 @@ export const dynamic = "force-dynamic";
 type BatchParams = {
   params: Promise<{ batchId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-const CHAIN_EVENT_LABELS: Record<string, string> = {
-  BATCH_REGISTERED: "Pendaftaran Batch",
-  HANDOFF_INITIATED: "Pengajuan Serah Terima",
-  HANDOFF_CONFIRMED: "Penerimaan Serah Terima",
-  HANDOFF_CANCELLED: "Pembatalan Serah Terima",
 };
 
 const TAB_VALUES = ["ringkasan", "kondisi", "kronologi", "serah-terima", "audit"] as const;
@@ -253,8 +247,8 @@ export default async function BatchDetailPage({ params, searchParams }: BatchPar
                         <p className="flex items-start gap-2 text-xs leading-4 text-warning">
                           <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                           <span>
-                            Terdapat jeda pembacaan melewati batas stale profil pada periode ini.
-                            Data yang hilang tidak disambungkan.
+                            Terdapat jeda pembacaan melewati batas umur data pada periode ini. Data
+                            yang hilang tidak disambungkan.
                           </span>
                         </p>
                       ) : null}
@@ -388,7 +382,7 @@ export default async function BatchDetailPage({ params, searchParams }: BatchPar
                           <p className="text-xs font-medium text-ink-muted">Alasan Evaluasi</p>
                           <ul className="mt-1 list-inside list-disc text-xs leading-5 text-ink">
                             {batch.latestEvaluation.reasons.map((r, i) => (
-                              <li key={i}>{r}</li>
+                              <li key={i}>{logText(r)}</li>
                             ))}
                           </ul>
                         </div>
@@ -398,7 +392,7 @@ export default async function BatchDetailPage({ params, searchParams }: BatchPar
                           <p className="text-xs font-medium text-warning">Peringatan Operasional</p>
                           <ul className="mt-1 list-inside list-disc text-xs leading-5 text-warning">
                             {batch.latestEvaluation.alerts.map((a, i) => (
-                              <li key={i}>{a}</li>
+                              <li key={i}>{logText(a)}</li>
                             ))}
                           </ul>
                         </div>
@@ -502,13 +496,13 @@ export default async function BatchDetailPage({ params, searchParams }: BatchPar
                               <td className="py-3 pl-4 text-xs">
                                 <div className="space-y-1">
                                   {eh.reasons.length > 0 ? (
-                                    <p className="text-ink">{eh.reasons.join(", ")}</p>
+                                    <p className="text-ink">{logTextList(eh.reasons)}</p>
                                   ) : (
                                     <span className="text-ink-muted">-</span>
                                   )}
                                   {eh.alerts.length > 0 ? (
                                     <p className="text-[11px] font-medium text-warning">
-                                      {eh.alerts.join(", ")}
+                                      {logTextList(eh.alerts)}
                                     </p>
                                   ) : null}
                                 </div>
@@ -726,7 +720,7 @@ export default async function BatchDetailPage({ params, searchParams }: BatchPar
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="space-y-1">
                               <span className="font-medium text-ink">
-                                {CHAIN_EVENT_LABELS[item.eventType] ?? item.eventType}
+                                {eventText(item.eventType)}
                               </span>
                               <p className="text-xs text-ink-muted tnum">
                                 {formatDateTime(item.createdAt)}

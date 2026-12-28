@@ -1,5 +1,6 @@
 import { profileSnapshotView } from "@/modules/monitoring-profile/snapshot-view";
 import { assessDataAvailability } from "@/modules/condition-policy/data-availability";
+import { eventText, logTextList, statusText } from "@/lib/log-text";
 import "server-only";
 import type { DbAdapter } from "../actions/invitations";
 import type { Session } from "../auth/session";
@@ -604,17 +605,6 @@ export async function getBatchDetail(
     [batchId],
   );
 
-  function parseJsonArray(val: unknown): string[] {
-    if (Array.isArray(val)) return val;
-    if (typeof val === "string") {
-      try {
-        const parsed = JSON.parse(val);
-        if (Array.isArray(parsed)) return parsed;
-      } catch {}
-    }
-    return [];
-  }
-
   const snapshot = profileSnapshotView(b.profile_snapshot);
   const availability = assessDataAvailability({
     readAt: reading ? new Date(reading.read_at) : null,
@@ -905,15 +895,14 @@ export async function getBatchDataHealthSummary(
 
   const reasons: string[] = [];
   if (!reading) {
-    reasons.push("Belum ada pembacaan dari SIMULATOR untuk batch ini.");
+    reasons.push("Belum ada pembacaan dari simulator untuk batch ini.");
   } else {
-    if (reading.deviceHealth === "OFFLINE")
-      reasons.push("Perangkat simulator berada di luar jaringan (OFFLINE).");
+    if (reading.deviceHealth === "OFFLINE") reasons.push("Perangkat simulator tidak terhubung.");
     else if (reading.deviceHealth === "STALE")
-      reasons.push("Perangkat simulator tertunda (STALE).");
+      reasons.push("Data dari perangkat simulator terlambat masuk.");
     if (lastReadingStale) {
       reasons.push(
-        `Pembacaan terakhir berusia lebih dari batas stale profil (${Math.round(
+        `Pembacaan terakhir sudah melewati batas umur data (${Math.round(
           (staleAfterSeconds ?? 0) / 60,
         )} menit).`,
       );
@@ -950,8 +939,19 @@ export async function getBatchDataHealthSummary(
         ? reasons.length > 0
           ? reasons.join(" ")
           : "Data kondisi tidak tersedia sesuai evaluasi server."
-        : "Semua parameter wajib tercapai dalam batas freshness profil.",
+        : "Semua data wajib tersedia dan masih baru.",
   };
+}
+
+function parseJsonArray(val: unknown): string[] {
+  if (Array.isArray(val)) return val as string[];
+  if (typeof val === "string") {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) return parsed as string[];
+    } catch {}
+  }
+  return [];
 }
 
 function parameterLabelOf(code: string): string {
@@ -1174,17 +1174,6 @@ export async function getBatchTimeline(
     [batchId, periodHours === null, periodHours ?? 0],
   );
 
-  function parseJsonArray(val: unknown): string[] {
-    if (Array.isArray(val)) return val as string[];
-    if (typeof val === "string") {
-      try {
-        const parsed = JSON.parse(val);
-        if (Array.isArray(parsed)) return parsed as string[];
-      } catch {}
-    }
-    return [];
-  }
-
   let prevCondition: string | null = null;
   let prevQuality: string | null = null;
   let firstEval = true;
@@ -1194,8 +1183,6 @@ export async function getBatchTimeline(
     const conditionChanged = e.condition_status !== prevCondition;
     const qualityChanged = e.data_quality_status !== prevQuality;
     if (conditionChanged || qualityChanged || firstEval) {
-      const label = (s: string) =>
-        s === "AT_RISK" ? "At risk" : s === "COMPLIANT" ? "Compliant" : "Data tidak tersedia";
       if (e.data_quality_status !== prevQuality || firstEval) {
         events.push({
           id: `data-quality:${e.id}`,
@@ -1203,15 +1190,16 @@ export async function getBatchTimeline(
           occurredAt: e.created_at,
           title: `Kualitas data: ${e.data_quality_status === "AVAILABLE" ? "tersedia" : "tidak tersedia"}`,
           description:
-            reasons
-              .filter(
+            logTextList(
+              reasons.filter(
                 (r) =>
                   r.startsWith("DATA_UNAVAILABLE") ||
                   r.includes("OFFLINE") ||
                   r.includes("STALE") ||
+                  r === "READING_MISSING" ||
                   r.startsWith("REQUIRED_PARAM_MISSING"),
-              )
-              .join(", ") || undefined,
+              ),
+            ) || undefined,
           conditionStatus: e.condition_status,
           dataQualityStatus: e.data_quality_status,
           reasons,
@@ -1224,10 +1212,10 @@ export async function getBatchTimeline(
           id: `condition:${e.id}`,
           kind: "CONDITION_CHANGED",
           occurredAt: e.created_at,
-          title: `Evaluasi kondisi: ${label(e.condition_status)}`,
+          title: `Evaluasi kondisi: ${statusText(e.condition_status).toLowerCase()}`,
           description: firstEval
-            ? "Evaluasi kondisi pertama tercatat dari pembacaan SIMULATOR."
-            : `Perubahan status kondisi menjadi ${label(e.condition_status)}.`,
+            ? "Evaluasi kondisi pertama tercatat dari pembacaan simulator."
+            : `Perubahan status kondisi menjadi ${statusText(e.condition_status).toLowerCase()}.`,
           conditionStatus: e.condition_status,
           dataQualityStatus: e.data_quality_status,
           reasons,
@@ -1271,13 +1259,13 @@ export async function getBatchTimeline(
       id: `chain:${r.id}`,
       kind: "CHAIN_CONFIRMATION",
       occurredAt: r.created_at,
-      title: `Catatan blockchain: ${r.event_type}`,
+      title: `Catatan blockchain: ${eventText(r.event_type)}`,
       description:
         r.chain_sync_status === "CONFIRMED"
-          ? "Transaksi tercatat dan receipt dikonfirmasi."
+          ? "Transaksi sudah tercatat di blockchain."
           : r.chain_sync_status === "PENDING"
-            ? "Transaksi menunggu konfirmasi on-chain."
-            : "Transaksi gagal dikonfirmasi — menunggu rekonsiliasi.",
+            ? "Transaksi menunggu konfirmasi blockchain."
+            : "Transaksi gagal dikonfirmasi dan perlu diperiksa ulang.",
       chainEvidence: evidence,
       _order: 0,
     });
@@ -1902,12 +1890,12 @@ export async function getReportExportDataset(
         r.batch_code,
         r.public_id,
         r.category_name,
-        r.handling_mode,
-        r.distribution_status,
-        r.condition_status,
-        r.data_quality_status,
+        statusText(r.handling_mode),
+        statusText(r.distribution_status),
+        statusText(r.condition_status),
+        statusText(r.data_quality_status),
         r.custody_stage,
-        r.chain_sync_status,
+        statusText(r.chain_sync_status),
         r.created_at,
         r.updated_at,
         r.last_reading_at,
@@ -1948,10 +1936,10 @@ export async function getReportExportDataset(
       ],
       rows: rows.map((r) => [
         r.batch_code,
-        r.condition_status,
-        r.data_quality_status,
-        r.reasons,
-        r.operational_alerts,
+        statusText(r.condition_status),
+        statusText(r.data_quality_status),
+        logTextList(parseJsonArray(r.reasons)),
+        logTextList(parseJsonArray(r.operational_alerts)),
         r.created_at,
       ]),
       appliedFilters: { periodDays: days, batchId },
@@ -1989,9 +1977,9 @@ export async function getReportExportDataset(
     ],
     rows: rows.map((r) => [
       r.batch_code,
-      r.event_type,
+      eventText(r.event_type),
       r.chain_tx_hash,
-      r.chain_sync_status,
+      statusText(r.chain_sync_status),
       r.created_at,
       r.receipt_confirmed_at,
     ]),

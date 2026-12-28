@@ -106,7 +106,7 @@ export function ProfileConditionCharts({ series }: { series: ProfileConditionCha
   if (series.readings.length === 0 || activeRules.length === 0) {
     return (
       <div className="rounded-lg bg-surface-muted px-3 py-6 text-center text-sm text-ink-muted">
-        Belum ada pembacaan numerik dari SIMULATOR pada periode ini. Grafik muncul setelah simulator
+        Belum ada pembacaan angka dari simulator pada periode ini. Grafik muncul setelah simulator
         mengirim pembacaan parameter profil.
       </div>
     );
@@ -117,8 +117,8 @@ export function ProfileConditionCharts({ series }: { series: ProfileConditionCha
       <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         <SourceBadge source="SIMULATOR" />
         <span>
-          {series.readings.length} pembacaan dalam {series.periodHours} jam terakhir · batas stale
-          profil {Math.round(series.staleAfterSeconds / 60)} menit
+          {series.readings.length} pembacaan dalam {series.periodHours} jam terakhir · batas umur
+          data {Math.round(series.staleAfterSeconds / 60)} menit
         </span>
       </div>
 
@@ -325,7 +325,7 @@ function ParameterChart({
               aria-hidden
               className="inline-block h-2.5 w-5 rounded-sm bg-ink-muted/20 border border-dashed border-ink-muted"
             />
-            Jeda melewati batas stale ({staleGapBands.length})
+            Jeda melewati batas umur data ({staleGapBands.length})
           </span>
         ) : null}
       </div>

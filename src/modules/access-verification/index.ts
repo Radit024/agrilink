@@ -1,7 +1,8 @@
 /**
  * Klasifikasi akses digital (IMPLEMENTATION-PLAN §3.4) — murni, tanpa I/O.
  * Matriks dari access-matrix.json; publicReason aman untuk ditampilkan,
- * internalDetail hanya untuk log server (tidak pernah ke UI/chain).
+ * internalDetail hanya untuk log: tidak dikirim ke respons verifikasi atau chain,
+ * dan riwayat petugas menampilkannya sebagai kalimat lewat lib/log-text.
  * Fungsi TIDAK PERNAH menerima kode otorisasi mentah.
  */
 
@@ -18,7 +19,7 @@ export interface AccessCheckInput {
 export interface AccessOutcome {
   result: AccessResult;
   publicReason: string;
-  internalDetail: string; // hanya log server — JANGAN ke UI/chain
+  internalDetail: string; // kode log — jangan kirim ke respons verifikasi/chain
 }
 
 export function classifyAccess(input: AccessCheckInput): AccessOutcome {

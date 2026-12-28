@@ -18,6 +18,7 @@ import {
   Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { logTextList } from "@/lib/log-text";
 import { TraceId } from "@/components/status/trace-id";
 import { formatDateTime } from "@/components/shared/handoff-timeline";
 import type { TimelineEvent, TimelineEventKind } from "@/server/queries/internal";
@@ -222,7 +223,7 @@ export function BatchEventTimeline({
                   {e.alerts && e.alerts.length > 0 ? (
                     <p className="mt-1 flex items-center gap-1.5 text-xs leading-4 text-warning">
                       <AlertTriangle aria-hidden className="size-3.5 shrink-0" />
-                      {e.alerts.join(", ")}
+                      {logTextList(e.alerts)}
                     </p>
                   ) : null}
                   {e.chainEvidence ? (

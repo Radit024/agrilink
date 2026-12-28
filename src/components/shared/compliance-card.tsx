@@ -3,6 +3,7 @@ import { SourceBadge } from "@/components/status/status-badges";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { formatDateTime, formatPPMDisplay } from "./handoff-timeline";
 import { cn } from "@/lib/utils";
+import { logText, logTextList } from "@/lib/log-text";
 
 /**
  * ComplianceCard (DESIGN.md §9.3): parameter aktif per profil, nilai
@@ -138,7 +139,7 @@ export function ComplianceCard({
                 className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs leading-4 text-warning"
               >
                 <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                {a}
+                {logText(a)}
               </p>
             ))}
           </div>
@@ -146,7 +147,7 @@ export function ComplianceCard({
 
         {evaluation && evaluation.reasons.length > 0 ? (
           <p className="mt-3 text-xs leading-4 text-ink-muted">
-            Alasan evaluasi: {evaluation.reasons.join(", ")}
+            Alasan evaluasi: {logTextList(evaluation.reasons)}
           </p>
         ) : null}
       </CardContent>

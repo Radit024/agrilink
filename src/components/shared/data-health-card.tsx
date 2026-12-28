@@ -53,7 +53,7 @@ export function DataHealthCard({
             }
           />
           <HealthRow
-            label="Batas stale profil"
+            label="Batas umur data"
             value={
               health.staleAfterSeconds !== null
                 ? `${Math.round(health.staleAfterSeconds / 60)} menit`
@@ -68,9 +68,9 @@ export function DataHealthCard({
               ) : health.deviceHealth === "ONLINE" ? (
                 <span className="text-compliant">Daring</span>
               ) : health.deviceHealth === "STALE" ? (
-                <span className="text-warning">Tertunda (STALE)</span>
+                <span className="text-warning">Terlambat mengirim data</span>
               ) : (
-                <span className="text-danger">Di luar jaringan (OFFLINE)</span>
+                <span className="text-danger">Tidak terhubung</span>
               )
             }
           />
