@@ -5,76 +5,156 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ============================================================
-   AGRILINK DESIGN TOKENS — sumber: DESIGN.md (otoritatif)
-   "Signal is scarce": warna status hanya untuk badge/ikon,
-   bukan wallpaper. Latar tetap putih/netral.
+   AGRILINK DESIGN TOKENS (3-Tier, Light & Dark)
+   Source: Prototype Agrilink.figcraft + Master Playbook UI/UX
+   - Zero pure RGB (#000000 / #FF0000)
+   - Dark mode elevation = lightness (#121212 -> #1E1E1E -> #272727 -> #2E2E2E -> #383838)
+   - Zero pastel pill backgrounds for non-interactive statuses/KPIs/metadata
    ============================================================ */
 
 :root {
-  /* Kanvas & permukaan (Persis foto referensi design-references: #F0F1F3 cool gray) */
-  --background: #f0f1f3;
-  --foreground: #1d2939;
+  /* Tier 1 -> Tier 2 Semantic (Light Mode) */
+  --background: #ffffff;
+  --foreground: #1d1d1f;
   --card: #ffffff;
-  --card-foreground: #1d2939;
+  --card-foreground: #1d1d1f;
   --popover: #ffffff;
-  --popover-foreground: #1d2939;
-  --surface-muted: #f4f5f7;
+  --popover-foreground: #1d1d1f;
+  --surface-muted: #f5f5f7;
+  --surface-elevated: #f5f5f7;
+  --surface-row-highlight: #f5f9fe;
 
-  /* Tinta / Typography */
-  --ink: #1d2939;
-  --ink-muted: #667085;
+  /* 3-Tier Ink Hierarchy */
+  --ink: #1d1d1f;
+  --ink-muted: #59636e;
+  --ink-tertiary: #818b98;
 
-  /* Batas */
-  --border: #e4e7ec;
-  --input: #d0d5dd;
-  --ring: #1570ef;
+  /* Borders & Inputs (input >= 3:1 WCAG non-text contrast on #FFFFFF) */
+  --border: #e0e0e4;
+  --input: #79747e;
+  --ring: #0066cc;
 
-  /* Aksi utama (Brand Royal Blue #1570EF dari referensi) */
-  --primary: #1570ef;
+  /* Primary Action (Calibrated Action Blue) */
+  --primary: #0066cc;
   --primary-foreground: #ffffff;
-  --brand: #1570ef;
-  --brand-hover: #004eeb;
-  --brand-soft: #eff8ff;
+  --brand: #0066cc;
+  --brand-hover: #0055b3;
+  --brand-active: #004494;
+  --brand-soft: #e8f2fc;
   --secondary: #ffffff;
-  --secondary-foreground: #344054;
-  --accent: #f2f4f7;
-  --accent-foreground: #1d2939;
-  --muted: #f2f4f7;
-  --muted-foreground: #667085;
+  --secondary-foreground: #1d1d1f;
+  --accent: #f5f5f7;
+  --accent-foreground: #1d1d1f;
+  --muted: #f5f5f7;
+  --muted-foreground: #59636e;
 
-  /* Status */
-  --compliant: #10b981;
-  --compliant-soft: #dcfce7;
-  --warning: #f59e0b;
-  --warning-soft: #fef3c7;
-  --danger: #ef4444;
-  --danger-soft: #fee2e2;
-  --destructive: #ef4444;
-  --info: #0284c7;
-  --info-soft: #e0f2fe;
+  /* Semantic Status (WCAG AA >= 4.5:1 on #FFFFFF) */
+  --compliant: #0f7a38;
+  --compliant-dot: #09b24d;
+  --compliant-soft: #ecfdf3;
+  --warning: #b45309;
+  --warning-bar: #df7a0d;
+  --warning-soft: #fef9e7;
+  --danger: #c8321c;
+  --danger-soft: #fdecec;
+  --destructive: #c8321c;
+  --info: #0066cc;
+  --info-soft: #e8f2fc;
 
   /* Chart colors */
-  --chart-1: #1570ef;
-  --chart-2: #10b981;
-  --chart-3: #f59e0b;
-  --chart-4: #f43f5e;
-  --chart-5: #845ec2;
+  --chart-1: #0066cc;
+  --chart-2: #df7a0d;
+  --chart-3: #0f7a38;
+  --chart-4: #c8321c;
+  --chart-5: #b4d6fa;
 
-  /* Radius: kartu 12px, tombol 8px */
-  --radius: 0.75rem;
+  /* Radius tokens (Concentric: Card 20px, Inner/Input 12px, Control 8px, Pill 9999px) */
+  --radius: 1.25rem;
+  --radius-md: 0.75rem;
   --radius-control: 0.5rem;
 
-  /* Elevasi */
-  --shadow-dialog: 0 12px 32px rgba(16, 24, 40, 0.12);
+  /* Elevation (Flat hairline default; soft dialog shadow only for floating layers) */
+  --shadow-dialog: 0 16px 40px rgba(29, 29, 31, 0.14);
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #344054;
-  --sidebar-primary: #1570ef;
+  /* Sidebar */
+  --sidebar: #f5f5f7;
+  --sidebar-foreground: #1d1d1f;
+  --sidebar-primary: #0066cc;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eff8ff;
-  --sidebar-accent-foreground: #1570ef;
-  --sidebar-border: #f0f1f3;
-  --sidebar-ring: #1570ef;
+  --sidebar-accent: #e8f2fc;
+  --sidebar-accent-foreground: #0066cc;
+  --sidebar-border: #e0e0e4;
+  --sidebar-ring: #0066cc;
+}
+
+.dark {
+  /* Tier 2 Semantic (Dark Mode — Lightness = Elevation) */
+  --background: #121212;
+  --foreground: #e0e0e0;
+  --card: #1e1e1e;
+  --card-foreground: #e0e0e0;
+  --popover: #2e2e2e;
+  --popover-foreground: #e0e0e0;
+  --surface-muted: #272727;
+  --surface-elevated: #272727;
+  --surface-row-highlight: #1b314a;
+
+  /* Dimmed White Text Tiers */
+  --ink: #e0e0e0;
+  --ink-muted: #a0a0a0;
+  --ink-tertiary: #6c6c6c;
+
+  /* Borders & Inputs */
+  --border: #333336;
+  --input: #a0a0a0;
+  --ring: #4da3ff;
+
+  /* Desaturated Action Blue with Dark Text (#121212 on #4DA3FF = 7.14:1) */
+  --primary: #4da3ff;
+  --primary-foreground: #121212;
+  --brand: #4da3ff;
+  --brand-hover: #6db4ff;
+  --brand-active: #3592f7;
+  --brand-soft: #1b314a;
+  --secondary: #1e1e1e;
+  --secondary-foreground: #e0e0e0;
+  --accent: #272727;
+  --accent-foreground: #e0e0e0;
+  --muted: #272727;
+  --muted-foreground: #a0a0a0;
+
+  /* Calibrated Dark Semantic Status (WCAG AA >= 4.5:1 on #1E1E1E) */
+  --compliant: #37ca50;
+  --compliant-dot: #37ca50;
+  --compliant-soft: #142a1c;
+  --warning: #f5b82e;
+  --warning-bar: #f5b82e;
+  --warning-soft: #2e2412;
+  --danger: #cf6679;
+  --danger-soft: #2f1a1f;
+  --destructive: #cf6679;
+  --info: #4da3ff;
+  --info-soft: #1b314a;
+
+  /* Chart colors (Dark) */
+  --chart-1: #4da3ff;
+  --chart-2: #f5b82e;
+  --chart-3: #37ca50;
+  --chart-4: #cf6679;
+  --chart-5: #2c4a6b;
+
+  /* Elevation (Dark shadow, never white glow) */
+  --shadow-dialog: 0 20px 48px rgba(0, 0, 0, 0.55);
+
+  /* Sidebar (1dp surface) */
+  --sidebar: #1e1e1e;
+  --sidebar-foreground: #e0e0e0;
+  --sidebar-primary: #4da3ff;
+  --sidebar-primary-foreground: #121212;
+  --sidebar-accent: #1b314a;
+  --sidebar-accent-foreground: #4da3ff;
+  --sidebar-border: #333336;
+  --sidebar-ring: #4da3ff;
 }
 
 @theme inline {
@@ -113,16 +193,22 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Token status aplikasi — dipakai via util kelas (badge status) */
+  /* Semantic application tokens */
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+  --color-ink-tertiary: var(--ink-tertiary);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-row-highlight: var(--surface-row-highlight);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-brand-active: var(--brand-active);
   --color-brand-soft: var(--brand-soft);
   --color-compliant: var(--compliant);
+  --color-compliant-dot: var(--compliant-dot);
   --color-compliant-soft: var(--compliant-soft);
   --color-warning: var(--warning);
+  --color-warning-bar: var(--warning-bar);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -131,15 +217,14 @@
 
   --radius-sm: calc(var(--radius-control) * 0.75);
   --radius-md: var(--radius-control);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.25);
-  --radius-2xl: calc(var(--radius) * 1.6);
-  --radius-3xl: calc(var(--radius) * 2);
-  --radius-4xl: calc(var(--radius) * 2.4);
+  --radius-lg: var(--radius-md);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.2);
+  --radius-3xl: calc(var(--radius) * 1.6);
 
   --shadow-dialog: var(--shadow-dialog);
 
-  /* Spacing base 8px (DESIGN.md Layout: 8,12,16,24,32,48) */
+  /* 4pt/8pt spacing rhythm */
   --spacing-rhythm: 1.5rem;
 }
 
@@ -147,14 +232,33 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply font-sans;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "tnum" off;
   }
-  html {
-    @apply font-sans;
+  /* R-39: Pointer cursor affordance on enabled interactive elements */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
-  /* Angka metrik & tabel: tabular numerals (DESIGN.md Typography) */
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+  /* Tabular numerals for metrics and tables */
   .tnum,
   table {
     font-feature-settings: "tnum" on;
@@ -178,20 +282,12 @@
   }
 }
 
-@keyframes floatGentle {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
 .animate-scanline {
   animation: scanline 2.2s ease-in-out infinite;
 }
 
-.animate-float-gentle {
-  animation: floatGentle 4s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  .animate-scanline {
+    animation: none;
+  }
 }
