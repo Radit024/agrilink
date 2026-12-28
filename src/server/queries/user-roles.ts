@@ -1,5 +1,7 @@
 import "server-only";
 import type { DbAdapter } from "../actions/invitations";
+import type { Session } from "../auth/session";
+import { managedOrganizationIds } from "../auth/organization-admin";
 
 export interface UserRoleItem {
   id: string;
@@ -37,9 +39,13 @@ export interface OrganizationOption {
   kind: "PRODUCER" | "DISTRIBUTOR" | "RETAILER";
 }
 
-export async function listAllOrganizations(db: DbAdapter): Promise<OrganizationOption[]> {
+export async function listAllOrganizations(
+  db: DbAdapter,
+  session: Session,
+): Promise<OrganizationOption[]> {
   const rows = await db.query<{ id: string; name: string; kind: string }>(
-    `select id, name, kind from orgs order by name asc`,
+    `select id, name, kind from orgs where id = any($1::uuid[]) order by name asc`,
+    [managedOrganizationIds(session)],
   );
   return rows.map((r) => ({
     id: r.id,
@@ -50,6 +56,7 @@ export async function listAllOrganizations(db: DbAdapter): Promise<OrganizationO
 
 export async function listAllUsersWithRoles(
   db: DbAdapter,
+  session: Session,
 ): Promise<{ users: UserRoleItem[]; metrics: UserRoleMetrics }> {
   const usersRows = await db.query<{
     id: string;
@@ -62,8 +69,9 @@ export async function listAllUsersWithRoles(
     created_at: string;
   }>(
     `select id, privy_did, display_name, email, wallet_address, status, mfa_verified, created_at
-     from app_users
+     from app_users u where exists (select 1 from memberships m where m.user_id = u.id and m.org_id = any($1::uuid[]))
      order by created_at desc`,
+    [managedOrganizationIds(session)],
   );
 
   const membershipsRows = await db.query<{
@@ -82,7 +90,9 @@ export async function listAllUsersWithRoles(
     `select m.id, m.user_id, m.org_id, o.name as org_name, o.kind as org_kind, m.role
      from memberships m
      join orgs o on o.id = m.org_id
+     where m.org_id = any($1::uuid[])
      order by o.name asc, m.role asc`,
+    [managedOrganizationIds(session)],
   );
 
   const userMap = new Map<string, UserRoleItem>();

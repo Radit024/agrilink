@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { ConditionStatusBadge, DistributionStatusBadge } from "@/components/status/status-badges";
 
 /**
  * Filter strip di atas tabel batch (DESIGN.md): mode cold/non-cold,
@@ -27,8 +27,8 @@ const distributionOptions = [
 ];
 const conditionOptions = [
   { value: "NOT_EVALUATED", label: "Belum dievaluasi" },
-  { value: "COMPLIANT", label: "Compliant" },
-  { value: "AT_RISK", label: "At risk" },
+  { value: "COMPLIANT", label: "Sesuai standar" },
+  { value: "AT_RISK", label: "Perlu perhatian" },
 ];
 const dataQualityOptions = [
   { value: "AVAILABLE", label: "Data tersedia" },
@@ -56,7 +56,7 @@ export function BatchFilters() {
 
   return (
     <div
-      className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface-muted p-4"
+      className="flex flex-wrap items-end gap-3 rounded-[16px] border border-border bg-surface-muted p-4"
       role="group"
       aria-label="Filter batch"
     >
@@ -167,7 +167,7 @@ function FilterSelect({
   );
 }
 
-/** Kartu batch mobile (DESIGN.md mobile layout). */
+/** Kartu batch mobile sesuai kontrak desain FigCraft. */
 export function BatchMobileCard({
   batch,
 }: {
@@ -175,65 +175,38 @@ export function BatchMobileCard({
     id: string;
     batchCode: string;
     categoryName: string;
+    handlingMode?: "COLD_CHAIN" | "NON_COLD_CHAIN";
     distributionStatus: string;
     conditionStatus: string;
     dataQualityStatus: string;
+    custodyStage?: number;
   };
 }) {
   return (
     <Link
       href={`/mainapp/batch/${batch.id}`}
-      className="block rounded-xl border border-border bg-card p-4 transition-colors hover:bg-surface-muted"
+      className="block rounded-[16px] border border-border bg-card p-4 transition-colors hover:bg-surface-muted"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-mono text-sm font-semibold text-ink">{batch.batchCode}</p>
-          <p className="truncate text-xs text-ink-muted">{batch.categoryName}</p>
+          <p className="mt-0.5 truncate text-xs text-ink-muted">
+            {batch.categoryName}
+            {batch.handlingMode
+              ? ` · ${batch.handlingMode === "COLD_CHAIN" ? "Rantai Dingin" : "Non-Dingin"}`
+              : ""}
+          </p>
         </div>
-        <span className="text-xs text-ink-muted">Detail ›</span>
+        <ConditionStatusBadge
+          value={batch.conditionStatus as "NOT_EVALUATED" | "COMPLIANT" | "AT_RISK"}
+        />
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-        <StatusPill status={batch.distributionStatus} />
-        <StatusPill status={batch.conditionStatus} />
-        <StatusPill status={batch.dataQualityStatus} />
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
+        <DistributionStatusBadge
+          value={batch.distributionStatus as "DIDAFTARKAN" | "DALAM_DISTRIBUSI" | "SELESAI"}
+        />
+        <span className="font-medium text-brand">Detail ›</span>
       </div>
     </Link>
-  );
-}
-
-function StatusPill({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    DIDAFTARKAN: "bg-surface-muted text-ink-muted",
-    DALAM_DISTRIBUSI: "bg-brand-soft text-brand",
-    SELESAI: "bg-info-soft text-info",
-    NOT_EVALUATED: "bg-surface-muted text-ink-muted",
-    COMPLIANT: "bg-compliant-soft text-compliant",
-    AT_RISK: "bg-warning-soft text-warning",
-    AVAILABLE: "bg-surface-muted text-ink-muted",
-    DATA_UNAVAILABLE: "bg-warning-soft text-warning",
-  };
-  return (
-    <span
-      className={cn(
-        "rounded-md px-2 py-0.5 text-[11px] font-semibold leading-4",
-        map[status] ?? "bg-surface-muted text-ink-muted",
-      )}
-    >
-      {status === "DIDAFTARKAN"
-        ? "Didaftarkan"
-        : status === "DALAM_DISTRIBUSI"
-          ? "Dalam distribusi"
-          : status === "SELESAI"
-            ? "Selesai"
-            : status === "NOT_EVALUATED"
-              ? "Belum dievaluasi"
-              : status === "COMPLIANT"
-                ? "Compliant"
-                : status === "AT_RISK"
-                  ? "At risk"
-                  : status === "AVAILABLE"
-                    ? "Data tersedia"
-                    : "Data tidak tersedia"}
-    </span>
   );
 }

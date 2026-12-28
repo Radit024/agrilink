@@ -1,16 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, KeyRound, Settings } from "lucide-react";
+import { KeyRound, MapPin, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { ManagePointDialog } from "./manage-point-dialog";
 import type { DistributionPointItem } from "@/server/queries/internal";
 
@@ -33,119 +25,144 @@ interface DistributionPointsTableProps {
 export function DistributionPointsTable({ points, batches }: DistributionPointsTableProps) {
   const [selectedPoint, setSelectedPoint] = useState<DistributionPointItem | null>(null);
 
+  if (points.length === 0) {
+    return (
+      <div className="rounded-[14px] border border-border bg-surface-muted px-4 py-12 text-center text-sm text-ink-muted">
+        Belum ada titik distribusi terdaftar. Klik Tambah Titik untuk membuat lokasi baru.
+      </div>
+    );
+  }
+
   return (
     <>
-      <Table>
-        <TableHeader className="border-b border-[#F0F1F3]">
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="py-3.5 pr-4 font-normal text-xs text-[#858D9D]">
-              Nama Titik
-            </TableHead>
-            <TableHead className="py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-              Organisasi
-            </TableHead>
-            <TableHead className="py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-              Jadwal Operasional
-            </TableHead>
-            <TableHead className="py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-              Petugas Ditugaskan
-            </TableHead>
-            <TableHead className="py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-              Kode Akses
-            </TableHead>
-            <TableHead className="py-3.5 px-4 font-normal text-xs text-[#858D9D]">Status</TableHead>
-            <TableHead className="py-3.5 pl-4 text-right font-normal text-xs text-[#858D9D]">
-              Aksi
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody className="divide-y divide-[#F0F1F3] text-[#1D2939]">
-          {points.length > 0 ? (
-            points.map((p) => {
+      {/* Mobile Cards */}
+      <div className="space-y-3 md:hidden">
+        {points.map((p) => {
+          const scheduleSummary =
+            p.schedules.length > 0
+              ? p.schedules.map((s) => `${weekdayLabel(s.weekday)} ${s.start}-${s.end}`).join(", ")
+              : "Belum diatur";
+          return (
+            <article
+              key={p.id}
+              className="space-y-2.5 rounded-[16px] border border-border bg-card p-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <MapPin aria-hidden className="size-3.5 shrink-0 text-brand" />
+                    <span className="truncate">{p.publicName}</span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">{p.orgName}</p>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${
+                    p.isActive ? "text-compliant" : "text-danger"
+                  }`}
+                >
+                  <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                  {p.isActive ? "Aktif" : "Non-aktif"}
+                </span>
+              </div>
+              <p className="text-xs text-ink-muted">Jadwal: {scheduleSummary}</p>
+              <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-xs">
+                <span className="text-ink-muted">
+                  {p.activeAccessCodesCount} kode aktif · {p.assignedUserNames.length} petugas
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedPoint(p)}
+                  className="h-9 rounded-full px-3.5 text-xs"
+                >
+                  <Settings aria-hidden className="size-3.5" />
+                  Kelola
+                </Button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="bg-surface-muted text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+              <th className="rounded-l-[10px] py-2.5 pl-3 pr-2">Titik &amp; Jadwal</th>
+              <th className="px-2 py-2.5">Petugas &amp; Kode</th>
+              <th className="px-2 py-2.5">Status</th>
+              <th className="rounded-r-[10px] py-2.5 pl-2 pr-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {points.map((p) => {
               const scheduleSummary =
                 p.schedules.length > 0
                   ? p.schedules
                       .map((s) => `${weekdayLabel(s.weekday)} ${s.start}-${s.end}`)
                       .join(", ")
-                  : "Belum diatur";
+                  : "Jadwal belum diatur";
 
               return (
-                <TableRow key={p.id} className="hover:bg-[#F9FAFB] transition-colors duration-150">
-                  <TableCell className="py-4 pr-4">
-                    <div className="flex items-center gap-2 font-medium text-sm text-[#1D2939]">
-                      <MapPin className="size-4 text-[#1570EF] shrink-0" />
-                      <span>{p.publicName}</span>
+                <tr key={p.id} className="transition-colors hover:bg-row-highlight">
+                  <td className="py-3.5 pl-3 pr-2">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-ink">
+                      <MapPin aria-hidden className="size-3.5 shrink-0 text-brand" />
+                      <span className="max-w-[190px] truncate">{p.publicName}</span>
                     </div>
-                    {p.internalNotes ? (
-                      <span className="block text-xs text-[#858D9D] pl-6">{p.internalNotes}</span>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="py-4 px-4 text-sm text-[#5D6679]">{p.orgName}</TableCell>
-                  <TableCell className="py-4 px-4 text-xs text-[#5D6679]">
-                    <span
-                      className={`inline-block max-w-[200px] truncate ${
-                        p.schedules.length === 0 ? "text-[#858D9D] italic" : ""
-                      }`}
-                      title={scheduleSummary}
+                    <p
+                      className="mt-0.5 max-w-[210px] truncate pl-5 text-[11px] text-ink-muted"
+                      title={`${p.orgName} · ${scheduleSummary}`}
                     >
-                      {scheduleSummary}
-                    </span>
-                  </TableCell>
-                  <TableCell className="py-4 px-4 text-xs text-[#5D6679]">
-                    {p.assignedUserNames.length > 0 ? (
-                      <span className="font-medium text-[#1D2939]">
-                        {p.assignedUserNames.join(", ")}
-                      </span>
-                    ) : (
-                      <span className="text-[#858D9D] italic">Belum ada petugas</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="py-4 px-4 text-xs">
-                    {p.activeAccessCodesCount > 0 ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#10B981]">
-                        <KeyRound className="size-3" />
-                        {p.activeAccessCodesCount} aktif
-                      </span>
-                    ) : (
-                      <span className="text-[#858D9D]">0 aktif</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="py-4 px-4 text-xs">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        p.isActive ? "bg-[#ECFDF3] text-[#027A48]" : "bg-[#FEF3F2] text-[#B42318]"
+                      {p.orgName} · {scheduleSummary}
+                    </p>
+                  </td>
+                  <td className="px-2 py-3.5 text-xs">
+                    <p className="max-w-[140px] truncate font-medium text-ink">
+                      {p.assignedUserNames.length > 0
+                        ? p.assignedUserNames.join(", ")
+                        : "Belum ada petugas"}
+                    </p>
+                    <p
+                      className={`mt-0.5 inline-flex items-center gap-1 text-[11px] ${
+                        p.activeAccessCodesCount > 0
+                          ? "font-medium text-compliant"
+                          : "text-ink-muted"
                       }`}
                     >
+                      <KeyRound aria-hidden className="size-3" />
+                      {p.activeAccessCodesCount} kode aktif
+                    </p>
+                  </td>
+                  <td className="px-2 py-3.5 text-xs whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center gap-1.5 font-medium ${
+                        p.isActive ? "text-compliant" : "text-danger"
+                      }`}
+                    >
+                      <span aria-hidden className="size-1.5 rounded-full bg-current" />
                       {p.isActive ? "Aktif" : "Non-aktif"}
                     </span>
-                  </TableCell>
-                  <TableCell className="py-4 pl-4 text-right">
+                  </td>
+                  <td className="py-3.5 pl-2 pr-3 text-right whitespace-nowrap">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setSelectedPoint(p)}
-                      className="h-8 gap-1.5 rounded-lg border-[#D0D5DD] px-2.5 text-xs font-medium text-[#344054] hover:bg-gray-50 shadow-2xs cursor-pointer"
+                      className="h-9 rounded-full px-3 text-xs"
                     >
-                      <Settings className="size-3.5 text-[#5D6679]" />
+                      <Settings aria-hidden className="size-3.5" />
                       Kelola
                     </Button>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               );
-            })
-          ) : (
-            <TableRow>
-              <TableCell colSpan={7} className="py-10 text-center text-sm text-[#858D9D]">
-                Belum ada titik distribusi terdaftar. Klik{" "}
-                <span className="font-medium text-[#1570EF]">Tambah Titik</span> untuk membuat
-                lokasi baru.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+            })}
+          </tbody>
+        </table>
+      </div>
 
-      {/* Singleton modal — only mounted when user actively clicks "Kelola" */}
       {selectedPoint ? (
         <ManagePointDialog
           point={selectedPoint}

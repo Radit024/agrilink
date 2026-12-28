@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { HexagonBrandLogo } from "@/components/brand/brand-logo";
+import Link from "next/link";
+import { BrandLogo, BrandWordmark } from "@/components/brand/brand-logo";
 
 type AuthSplitLayoutProps = {
   title?: string;
@@ -10,9 +11,9 @@ type AuthSplitLayoutProps = {
 };
 
 /**
- * Layout Auth Split 2 Kolom Persis 01-authentication.png:
- * - Kiri: Background putih, Logo Hexagon Besar + Wordmark KANBAN / AGRICHAIN
- * - Kanan: Form container bersih
+ * Layout Auth terpusat sesuai kontrak desain FigCraft:
+ * kanvas netral (#F5F5F7 / #121212), kartu tunggal bersih (rounded-24px),
+ * logo Agrilink, tanpa animasi mengambang atau warna RGB murni.
  */
 export function AuthSplitLayout({
   title,
@@ -22,30 +23,34 @@ export function AuthSplitLayout({
   hideHeader = false,
 }: AuthSplitLayoutProps) {
   return (
-    <main className="min-h-screen bg-white lg:grid lg:grid-cols-2">
-      {/* Kolom Kiri: Logo Hexagon Besar (Persis 01-authentication.png) */}
-      <section className="hidden min-h-screen items-center justify-center border-r border-[#F0F1F3] bg-white lg:flex lg:px-12">
-        <div className="flex flex-col items-center text-center animate-float-gentle">
-          <HexagonBrandLogo className="size-40 drop-shadow-sm transition-transform duration-300 hover:scale-105" />
-          <p className="mt-8 text-3xl font-black tracking-widest text-[#1570EF]">AGRILINK</p>
-        </div>
-      </section>
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-surface-muted px-4 py-10 dark:bg-background">
+      <div className="w-full max-w-[460px] rounded-[24px] border border-border bg-card p-6 sm:p-8">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size={40} />
+            <BrandWordmark className="text-xl" />
+          </div>
 
-      {/* Kolom Kanan: Form Login */}
-      <section className="flex min-h-screen items-center justify-center bg-white px-6 py-12 sm:px-10 lg:px-12">
-        <div className="w-full max-w-[380px] animate-in fade-in-50 slide-in-from-bottom-2 duration-300">
           {!hideHeader && title ? (
-            <header className="mb-6 text-center">
-              <h1 className="text-2xl font-bold tracking-tight text-[#1D2939]">{title}</h1>
-              {description ? <p className="mt-1 text-xs text-[#667085]">{description}</p> : null}
+            <header className="mt-5">
+              <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+              {description ? <p className="mt-1.5 text-sm text-ink-muted">{description}</p> : null}
             </header>
           ) : null}
-
-          {children}
-
-          {note ? <div className="mt-6 text-center text-xs text-[#667085]">{note}</div> : null}
         </div>
-      </section>
+
+        {children}
+
+        {note ? <div className="mt-5 text-center text-xs text-ink-muted">{note}</div> : null}
+      </div>
+
+      <footer className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-ink-muted">
+        <span>Khusus akun organisasi terdaftar</span>
+        <span aria-hidden>·</span>
+        <Link href="/tentang" className="font-medium text-brand hover:underline">
+          Telusuri Batch Publik
+        </Link>
+      </footer>
     </main>
   );
 }

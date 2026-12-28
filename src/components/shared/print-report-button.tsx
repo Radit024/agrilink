@@ -10,10 +10,10 @@ export function PrintReportButton() {
       variant="outline"
       size="sm"
       onClick={() => window.print()}
-      className="h-8 inline-flex items-center gap-1.5 rounded-lg border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-medium text-[#344054] hover:bg-gray-50 shadow-2xs cursor-pointer print:hidden"
+      className="h-10 gap-1.5 rounded-full px-4 text-xs font-medium print:hidden"
     >
-      <Printer aria-hidden className="size-3.5 text-[#5D6679]" />
-      <span>Cetak Dokumen Kepatuhan</span>
+      <Printer aria-hidden className="size-3.5" />
+      <span>Cetak</span>
     </Button>
   );
 }

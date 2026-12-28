@@ -67,7 +67,7 @@ export function TraceId({
           rel="noopener noreferrer"
           title="Buka di Polygonscan Blockchain Scanner"
           aria-label={`Buka ${label ?? "transaksi"} di Polygonscan`}
-          className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition-all duration-150 hover:bg-surface-muted hover:text-[#1570EF] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 hover:bg-surface-muted hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <ExternalLink aria-hidden className="size-3" />
         </a>

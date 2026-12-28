@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { HexagonBrandLogo } from "@/components/brand/brand-logo";
 
 type SessionState = "idle" | "error" | "no-access" | "timeout";
 type LoginState = "idle" | "loading" | "error" | "timeout";
 
-/** Bungkus promise agar tidak menggantung selamanya. */
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = window.setTimeout(() => reject(new Error("timeout")), ms);
@@ -32,8 +31,8 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export function PrivyLoginButton() {
   if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
     return (
-      <p className="rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm leading-5 text-ink-muted">
-        Konfigurasi login belum tersedia.
+      <p className="rounded-[12px] border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-ink-muted">
+        Konfigurasi login Privy belum tersedia pada lingkungan ini.
       </p>
     );
   }
@@ -95,8 +94,6 @@ function PrivyLoginControl() {
   useEffect(() => {
     if (!ready || !authenticated) return;
 
-    // Jika pengguna baru saja logout (?logout=1), jangan sinkronisasi ulang ke sesi server.
-    // Lakukan logout Privy client secara tuntas agar bersih.
     if (typeof window !== "undefined") {
       const isLogout = new URLSearchParams(window.location.search).get("logout") === "1";
       if (isLogout) {
@@ -130,7 +127,7 @@ function PrivyLoginControl() {
         setLoginState("timeout");
         toast.error("Login terlalu lama", {
           description:
-            "Proses login tidak kunjung selesai. Reload halaman lalu coba lagi, atau periksa apakah ada ekstensi browser yang memblokir Privy.",
+            "Proses login tidak kunjung selesai. Muat ulang halaman lalu coba lagi, atau periksa ekstensi browser.",
         });
       }, 60_000);
     },
@@ -153,38 +150,34 @@ function PrivyLoginControl() {
     if (authenticated) clearLoginTimer();
   }, [authenticated, clearLoginTimer]);
 
-  const handleGoogleLogin = () => {
-    initiatePrivyLogin({ loginMethods: ["google"] });
-  };
-
   if (authenticated && sessionState === "idle") {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-blue-100 bg-blue-50/50 p-8 text-center">
-        <span
-          aria-hidden="true"
-          className="size-7 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"
-        />
-        <p className="mt-4 text-sm font-semibold text-gray-900">Menyiapkan sesi Anda…</p>
-        <p className="mt-1 text-xs text-gray-500">Mengarahkan ke dasbor internal</p>
+      <div className="flex flex-col items-center justify-center rounded-[16px] border border-border bg-surface-muted p-6 text-center">
+        <Loader2 aria-hidden className="size-6 animate-spin text-brand" />
+        <p className="mt-3 text-sm font-semibold text-ink">Menyiapkan sesi Anda...</p>
+        <p className="mt-1 text-xs text-ink-muted">Mengarahkan ke dashboard operasional</p>
       </div>
     );
   }
 
   if (authenticated && sessionState === "no-access") {
     return (
-      <div className="rounded-2xl border border-warning/40 bg-surface-muted p-5" role="alert">
-        <p className="text-sm leading-6 text-ink">
-          Akun belum diaktivasi. Gunakan tautan undangan yang diterima dari administrator organisasi
-          Anda untuk mengaktifkan akun.
+      <div
+        className="space-y-3 rounded-[16px] border border-warning/40 bg-surface-muted p-4"
+        role="alert"
+      >
+        <p className="text-xs leading-5 text-ink">
+          Akun belum diaktivasi. Gunakan tautan undangan dari administrator organisasi Anda untuk
+          mengaktifkan akun.
         </p>
         {process.env.NODE_ENV === "development" ? <DevGrantButton /> : null}
         <Button
-          className="mt-4 h-10 w-full rounded-xl"
+          className="h-10 w-full text-xs"
           onClick={() => void handleSwitchAccount()}
           size="sm"
           variant="outline"
         >
-          Masuk dengan akun lain
+          Masuk dengan Akun Lain
         </Button>
       </div>
     );
@@ -192,13 +185,15 @@ function PrivyLoginControl() {
 
   if (authenticated && sessionState === "timeout") {
     return (
-      <div className="rounded-2xl border border-warning/40 bg-surface-muted p-5" role="alert">
-        <p className="text-sm leading-6 text-ink">
-          Koneksi ke layanan verifikasi tersendat. Pastikan tidak ada ekstensi browser yang
-          memblokir permintaan, lalu coba lagi.
+      <div
+        className="space-y-3 rounded-[16px] border border-warning/40 bg-surface-muted p-4"
+        role="alert"
+      >
+        <p className="text-xs leading-5 text-ink">
+          Koneksi ke layanan verifikasi tersendat. Periksa koneksi internet lalu coba lagi.
         </p>
         <Button
-          className="mt-4 h-10 w-full rounded-xl"
+          className="h-10 w-full text-xs"
           onClick={() => {
             setSessionState("idle");
             void syncSession();
@@ -206,7 +201,7 @@ function PrivyLoginControl() {
           size="sm"
           variant="outline"
         >
-          Coba lagi
+          Coba Lagi
         </Button>
       </div>
     );
@@ -214,15 +209,18 @@ function PrivyLoginControl() {
 
   if (authenticated && sessionState === "error") {
     return (
-      <div className="rounded-2xl border border-danger/30 bg-danger-soft p-5" role="alert">
-        <p className="text-sm font-medium leading-6 text-ink">
+      <div
+        className="space-y-3 rounded-[16px] border border-danger/35 bg-surface-muted p-4"
+        role="alert"
+      >
+        <p className="text-xs font-medium leading-5 text-danger">
           {errorMessage ??
             "Sesi belum dapat disiapkan. Akun Anda mungkin belum terdaftar di sistem internal."}
         </p>
         {process.env.NODE_ENV === "development" ? <DevGrantButton /> : null}
-        <div className="mt-4 flex gap-2.5">
+        <div className="flex gap-2">
           <Button
-            className="h-10 flex-1 rounded-xl"
+            className="h-10 flex-1 text-xs"
             onClick={() => {
               setSessionState("idle");
               void syncSession();
@@ -230,15 +228,15 @@ function PrivyLoginControl() {
             size="sm"
             variant="outline"
           >
-            Coba lagi
+            Coba Lagi
           </Button>
           <Button
-            className="h-10 flex-1 rounded-xl"
+            className="h-10 flex-1 text-xs"
             onClick={() => void handleSwitchAccount()}
             size="sm"
             variant="outline"
           >
-            Ganti akun
+            Ganti Akun
           </Button>
         </div>
       </div>
@@ -247,17 +245,20 @@ function PrivyLoginControl() {
 
   if (loginState === "timeout" && !authenticated) {
     return (
-      <div className="rounded-2xl border border-warning/40 bg-surface-muted p-5" role="alert">
-        <p className="text-sm leading-6 text-ink">
-          Login terlampau lama. Silakan coba lagi atau muat ulang halaman.
+      <div
+        className="space-y-3 rounded-[16px] border border-warning/40 bg-surface-muted p-4"
+        role="alert"
+      >
+        <p className="text-xs leading-5 text-ink">
+          Login terlalu lama. Silakan coba lagi atau muat ulang halaman.
         </p>
         <Button
-          className="mt-4 h-10 w-full rounded-xl"
+          className="h-10 w-full text-xs"
           onClick={() => setLoginState("idle")}
           size="sm"
           variant="outline"
         >
-          Coba lagi
+          Coba Lagi
         </Button>
       </div>
     );
@@ -265,62 +266,49 @@ function PrivyLoginControl() {
 
   if (loginState === "error" && !authenticated) {
     return (
-      <div className="rounded-2xl border border-danger/30 bg-danger-soft p-5" role="alert">
-        <p className="text-sm leading-6 text-ink">Autentikasi gagal. Silakan coba lagi.</p>
+      <div
+        className="space-y-3 rounded-[16px] border border-danger/35 bg-surface-muted p-4"
+        role="alert"
+      >
+        <p className="text-xs leading-5 text-danger">Autentikasi gagal. Silakan coba lagi.</p>
         <Button
-          className="mt-4 h-10 w-full rounded-xl"
+          className="h-10 w-full text-xs"
           onClick={() => setLoginState("idle")}
           size="sm"
           variant="outline"
         >
-          Coba lagi
+          Coba Lagi
         </Button>
       </div>
     );
   }
 
   return (
-    <div className="w-full">
-      {/* Top Mini Hexagon Logo */}
-      <div className="flex justify-center mb-6">
-        <HexagonBrandLogo className="size-10" />
-      </div>
-
-      {/* Header Section */}
-      <header className="mb-6 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-[#1D2939]">
-          Masuk Petugas Rantai Pasok
-        </h1>
-        <p className="mt-1.5 text-xs text-[#667085]">
-          Akses internal hanya untuk petugas yang menerima undangan.
-        </p>
-      </header>
-
-      {/* Action Buttons */}
-      <div className="space-y-3">
-        {/* Primary Privy Login Button */}
-        <button
-          type="button"
-          onClick={handleGoogleLogin}
-          disabled={!ready || loginState === "loading"}
-          className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg bg-[#1570EF] hover:bg-[#004EEB] text-sm font-semibold text-white transition-colors shadow-xs cursor-pointer disabled:opacity-60"
-        >
-          <GoogleIcon className="size-4.5" />
-          <span>
-            {loginState === "loading" ? "Menyiapkan login…" : "Lanjutkan dengan Google via Privy"}
+    <div className="space-y-3">
+      <Button
+        type="button"
+        onClick={() => void initiatePrivyLogin({ loginMethods: ["google"] })}
+        disabled={!ready || loginState === "loading"}
+        className="h-12 w-full gap-2.5 text-sm font-medium"
+      >
+        {loginState === "loading" ? (
+          <Loader2 aria-hidden className="size-4 animate-spin" />
+        ) : (
+          <span className="flex size-5 items-center justify-center rounded-full bg-white">
+            <GoogleIcon className="size-3.5" />
           </span>
-        </button>
+        )}
+        <span>{loginState === "loading" ? "Menyiapkan login..." : "Lanjutkan dengan Google"}</span>
+      </Button>
 
-        {/* Dev Grant Access Button in dev environment */}
-        {process.env.NODE_ENV !== "production" ? <DevGrantButton /> : null}
-      </div>
+      {process.env.NODE_ENV !== "production" ? <DevGrantButton /> : null}
     </div>
   );
 }
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
-    <svg className={className ?? "size-5"} viewBox="0 0 24 24">
+    <svg aria-hidden className={className ?? "size-4"} viewBox="0 0 24 24">
       <path
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
         fill="#4285F4"
@@ -341,7 +329,6 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-/** Hanya muncul di dev: beri akses langsung akun yang sedang login (jalur 2). */
 function DevGrantButton() {
   const router = useRouter();
   const { getAccessToken } = usePrivy();
@@ -371,13 +358,15 @@ function DevGrantButton() {
   }, [getAccessToken, router]);
 
   return (
-    <button
+    <Button
       type="button"
-      onClick={grant}
+      variant="ghost"
+      size="sm"
+      onClick={() => void grant()}
       disabled={granting}
-      className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#D0D5DD] bg-white text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB] active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+      className="h-10 w-full text-xs text-ink-muted hover:text-ink"
     >
-      {granting ? "Memberi Akses…" : "Beri Akses Akun Saya (Dev Mode)"}
-    </button>
+      {granting ? "Memberi akses..." : "Beri Akses Akun Saya (Dev Mode)"}
+    </Button>
   );
 }

@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { getEmbeddedConnectedWallet, usePrivy, useWallets } from "@privy-io/react-auth";
-import { User, AtSign } from "lucide-react";
+import { AtSign, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { previewInvitation } from "@/server/actions/invitation-preview";
 
 export function InvitationActivationForm({ invitationToken }: { invitationToken: string }) {
   const router = useRouter();
@@ -16,6 +18,7 @@ export function InvitationActivationForm({ invitationToken }: { invitationToken:
   const [displayName, setDisplayName] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [checked, setChecked] = useState(false);
 
   async function activate() {
     setPending(true);
@@ -48,21 +51,78 @@ export function InvitationActivationForm({ invitationToken }: { invitationToken:
 
   if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
     return (
-      <p className="rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm leading-5 text-ink-muted">
+      <p className="rounded-[12px] border border-border bg-surface-muted px-4 py-3 text-xs leading-5 text-ink-muted">
         Konfigurasi login belum tersedia.
       </p>
     );
   }
 
+  if (!checked) {
+    return (
+      <form
+        className="space-y-4"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setPending(true);
+          setMessage(null);
+          try {
+            const valid = await previewInvitation({ email, token: invitationToken });
+            if (valid) setChecked(true);
+            else {
+              setMessage(
+                "Undangan tidak dapat digunakan. Periksa email dan tautan, atau minta undangan baru kepada admin.",
+              );
+            }
+          } catch {
+            setMessage("Layanan belum tersedia. Coba kembali.");
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        <div className="space-y-1.5">
+          <Label htmlFor="preview-email" className="text-xs font-medium text-ink">
+            Email Penerima Undangan
+          </Label>
+          <Input
+            className="h-12"
+            id="preview-email"
+            type="email"
+            required
+            maxLength={254}
+            placeholder="nama@organisasi.id"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        {message ? (
+          <p role="alert" className="text-xs font-medium text-danger">
+            {message}
+          </p>
+        ) : null}
+        <Button type="submit" disabled={pending} className="h-12 w-full text-sm">
+          {pending ? "Memeriksa..." : "Periksa Undangan"}
+        </Button>
+        <div className="text-center">
+          <Link href="/masuk" className="text-xs font-medium text-brand hover:underline">
+            Kembali ke Halaman Masuk
+          </Link>
+        </div>
+      </form>
+    );
+  }
+
   if (!authenticated) {
     return (
-      <Button
-        className="flex h-11 w-full items-center justify-center rounded-xl bg-blue-600 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition-all hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/35 active:scale-[0.99] cursor-pointer"
-        onClick={() => login()}
-        type="button"
-      >
-        Lanjutkan dengan email atau Google
-      </Button>
+      <div className="space-y-4">
+        <p className="text-center text-xs text-ink-muted">
+          Undangan terverifikasi untuk <span className="font-medium text-ink">{email}</span>.
+          Lanjutkan autentikasi untuk menyelesaikan aktivasi.
+        </p>
+        <Button className="h-12 w-full text-sm" onClick={() => login()} type="button">
+          Lanjutkan dengan Email atau Google
+        </Button>
+      </div>
     );
   }
 
@@ -74,20 +134,20 @@ export function InvitationActivationForm({ invitationToken }: { invitationToken:
         void activate();
       }}
     >
-      <div>
-        <Label
-          className="mb-1.5 block text-xs font-semibold text-gray-800"
-          htmlFor="activation-name"
-        >
-          Nama tampilan
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium text-ink" htmlFor="activation-name">
+          Nama Tampilan
         </Label>
         <div className="relative flex items-center">
-          <User className="pointer-events-none absolute left-3.5 size-4.5 text-gray-400 z-10" />
+          <User
+            aria-hidden
+            className="pointer-events-none absolute left-3.5 size-4 text-ink-muted"
+          />
           <Input
-            className="h-11 w-full rounded-xl border-gray-200 bg-white pl-10 pr-3.5 text-sm text-gray-900 shadow-xs transition-all placeholder:text-gray-400 focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/15"
+            className="h-12 pl-10"
             id="activation-name"
             onChange={(event) => setDisplayName(event.target.value)}
-            placeholder="Masukkan nama tampilan"
+            placeholder="Masukkan nama lengkap"
             required
             type="text"
             value={displayName}
@@ -95,17 +155,17 @@ export function InvitationActivationForm({ invitationToken }: { invitationToken:
         </div>
       </div>
 
-      <div>
-        <Label
-          className="mb-1.5 block text-xs font-semibold text-gray-800"
-          htmlFor="activation-email"
-        >
-          Email undangan
+      <div className="space-y-1.5">
+        <Label className="text-xs font-medium text-ink" htmlFor="activation-email">
+          Email Undangan
         </Label>
         <div className="relative flex items-center">
-          <AtSign className="pointer-events-none absolute left-3.5 size-4.5 text-gray-400 z-10" />
+          <AtSign
+            aria-hidden
+            className="pointer-events-none absolute left-3.5 size-4 text-ink-muted"
+          />
           <Input
-            className="h-11 w-full rounded-xl border-gray-200 bg-white pl-10 pr-3.5 text-sm text-gray-900 shadow-xs transition-all placeholder:text-gray-400 focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/15"
+            className="h-12 pl-10"
             id="activation-email"
             onChange={(event) => setEmail(event.target.value)}
             placeholder="Masukkan email undangan"
@@ -117,20 +177,13 @@ export function InvitationActivationForm({ invitationToken }: { invitationToken:
       </div>
 
       {message ? (
-        <p
-          className="rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-sm leading-5 text-ink"
-          role="alert"
-        >
+        <p className="text-xs font-medium text-danger" role="alert">
           {message}
         </p>
       ) : null}
 
-      <Button
-        className="mt-6 flex h-11 w-full items-center justify-center rounded-xl bg-blue-600 text-sm font-semibold text-white shadow-md shadow-blue-500/25 transition-all hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/35 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 cursor-pointer"
-        disabled={pending}
-        type="submit"
-      >
-        {pending ? "Mengaktifkan akun…" : "Aktifkan akun"}
+      <Button className="h-12 w-full text-sm" disabled={pending} type="submit">
+        {pending ? "Mengaktifkan akun..." : "Aktifkan Akun"}
       </Button>
     </form>
   );

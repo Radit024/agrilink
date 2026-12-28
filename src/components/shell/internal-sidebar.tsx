@@ -33,7 +33,7 @@ const navItems = [
   { href: "/mainapp/titik-distribusi", label: "Titik Distribusi", icon: MapPin },
   { href: "/mainapp/verifikasi", label: "Verifikasi Akses", icon: ShieldCheck },
   { href: "/mainapp/laporan", label: "Laporan", icon: FileBarChart2 },
-  { href: "/mainapp/superadmin/roles", label: "Manajemen Peran", icon: UserCog },
+  { href: "/mainapp/superadmin/roles", label: "Pengguna Organisasi", icon: UserCog },
 ] as const;
 
 export function InternalSidebar({

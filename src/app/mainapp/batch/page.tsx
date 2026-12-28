@@ -1,29 +1,22 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { Filter, Download } from "lucide-react";
+import { ChevronRight, Package } from "lucide-react";
 import { APP_SESSION_COOKIE, readAppSession } from "@/server/auth/app-session";
 import { getDbAdapter } from "@/server/db/adapter";
 import { listBatches, listCategoryOptions } from "@/server/queries/internal";
 import { RegisterBatchDialog } from "@/components/batch/register-batch-dialog";
+import { BatchFilterToolbar } from "@/components/batch/batch-filter-toolbar";
+import { BatchMobileCard } from "@/components/batch/batch-filters";
 import { formatDateTime } from "@/components/shared/handoff-timeline";
 import {
-  DistributionStatusBadge,
+  ChainSyncStatusBadge,
   ConditionStatusBadge,
-  DataQualityStatusBadge,
+  DistributionStatusBadge,
 } from "@/components/status/status-badges";
-import { StaggerContainer, StaggerItem, MotionCard } from "@/components/motion/motion-container";
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { buttonVariants } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Manajemen Batch" };
+export const metadata: Metadata = { title: "Daftar Batch" };
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -38,6 +31,10 @@ export default async function BatchListPage({ searchParams }: { searchParams: Se
     const v = params[k];
     return typeof v === "string" && v ? v : undefined;
   };
+
+  const hasFilters = Boolean(
+    get("mode") || get("distribution") || get("condition") || get("dataQuality") || get("q"),
+  );
 
   const [batches, categories] = await Promise.all([
     listBatches(db, session, {
@@ -55,199 +52,149 @@ export default async function BatchListPage({ searchParams }: { searchParams: Se
   );
 
   return (
-    <StaggerContainer className="space-y-6 pb-12">
-      {/* Summary cards — domain ketertelusuran */}
-      <StaggerItem>
-        <MotionCard className="rounded-xl border border-[#F0F1F3] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 hover:border-[#E4E7EC] hover:shadow-[0_4px_12px_rgba(0,0,0,0.04)]">
-          <h2 className="text-base font-semibold text-[#1D2939]">Ringkasan Batch</h2>
-          <div className="mt-4 grid grid-cols-2 gap-px bg-[#F0F1F3] rounded-lg overflow-hidden lg:grid-cols-4">
-            <div className="bg-white py-4 px-4">
-              <h3 className="text-sm font-semibold text-[#1570EF]">Total Batch</h3>
-              <p className="mt-2.5 font-bold text-base text-[#1D2939] tnum">{batches.length}</p>
-              <p className="mt-0.5 text-xs text-[#858D9D]">Terdaftar</p>
-            </div>
-            <div className="bg-white py-4 px-4">
-              <h3 className="text-sm font-semibold text-[#10B981]">Compliant</h3>
-              <p className="mt-2.5 font-bold text-base text-[#1D2939] tnum">
-                {batches.filter((b) => b.conditionStatus === "COMPLIANT").length}
-              </p>
-              <p className="mt-0.5 text-xs text-[#858D9D]">Status kondisi</p>
-            </div>
-            <div className="bg-white py-4 px-4">
-              <h3 className="text-sm font-semibold text-[#EF4444]">AT Risk</h3>
-              <p className="mt-2.5 font-bold text-base text-[#1D2939] tnum">
-                {batches.filter((b) => b.conditionStatus === "AT_RISK").length}
-              </p>
-              <p className="mt-0.5 text-xs text-[#858D9D]">Perlu perhatian</p>
-            </div>
-            <div className="bg-white py-4 px-4">
-              <h3 className="text-sm font-semibold text-[#F97316]">Dalam Distribusi</h3>
-              <p className="mt-2.5 font-bold text-base text-[#1D2939] tnum">
-                {batches.filter((b) => b.distributionStatus === "DALAM_DISTRIBUSI").length}
-              </p>
-              <p className="mt-0.5 text-xs text-[#858D9D]">Sedang berjalan</p>
-            </div>
-          </div>
-        </MotionCard>
-      </StaggerItem>
+    <div className="space-y-6 pb-8">
+      {/* Toolbar: Search + Quick Filter Tabs + CSV + Daftarkan Batch */}
+      <BatchFilterToolbar
+        registerSlot={
+          canRegister ? (
+            <RegisterBatchDialog
+              categories={categories}
+              custodianWallet={session.user.walletAddress}
+            />
+          ) : null
+        }
+      />
 
-      {/* Table Card: Products (Persis 03-batch-register.png) */}
-      <StaggerItem>
-        <MotionCard
-          hoverLift={false}
-          className="rounded-xl border border-[#F0F1F3] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.02)]"
-        >
-          {/* Table Header with Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F0F1F3] pb-4">
-            <h2 className="text-base font-semibold text-[#1D2939]">Daftar Batch</h2>
-
-            <div className="flex items-center gap-3">
-              {canRegister ? (
-                <RegisterBatchDialog
-                  categories={categories}
-                  custodianWallet={session.user.walletAddress}
-                />
-              ) : null}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 inline-flex items-center gap-1.5 rounded-lg border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-medium text-[#344054] transition-all duration-150 active:scale-95 hover:border-[#B2B7C2] hover:bg-gray-50 shadow-2xs cursor-pointer"
+      {/* Daftar Batch */}
+      {batches.length === 0 ? (
+        <section className="flex flex-col items-center justify-center rounded-[20px] border border-border bg-card px-6 py-16 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
+            <Package aria-hidden className="size-6" />
+          </span>
+          <h2 className="mt-4 text-base font-semibold text-ink">
+            {hasFilters ? "Tidak ada batch yang sesuai filter" : "Belum ada batch terdaftar"}
+          </h2>
+          <p className="mt-1.5 max-w-md text-sm text-ink-muted">
+            {hasFilters
+              ? "Coba ubah kata kunci pencarian atau reset filter untuk melihat seluruh batch organisasi Anda."
+              : "Mulai dengan mendaftarkan batch produk pertama untuk menghasilkan QR ketertelusuran publik."}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            {hasFilters ? (
+              <Link
+                href="/mainapp/batch"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "sm",
+                  className: "h-10 px-4",
+                })}
               >
-                <Filter className="size-3.5 text-[#5D6679]" />
-                <span>Filters</span>
-              </Button>
+                Reset Semua Filter
+              </Link>
+            ) : canRegister ? (
+              <RegisterBatchDialog
+                categories={categories}
+                custodianWallet={session.user.walletAddress}
+              />
+            ) : null}
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Mobile: Stacked Cards */}
+          <div className="space-y-3 md:hidden">
+            {batches.map((row) => (
+              <BatchMobileCard key={row.id} batch={row} />
+            ))}
+          </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 inline-flex items-center gap-1.5 rounded-lg border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-medium text-[#344054] transition-all duration-150 active:scale-95 hover:border-[#B2B7C2] hover:bg-gray-50 shadow-2xs cursor-pointer"
-              >
-                <Download className="size-3.5 text-[#5D6679]" />
-                <span>Download all</span>
-              </Button>
+          {/* Desktop: Tabel Batch (FigCraft Card: Tabel Batch) */}
+          <section className="hidden rounded-[20px] border border-border bg-card p-5 md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="bg-surface-muted text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                    <th className="rounded-l-[10px] py-2.5 pl-4 pr-3">ID Batch</th>
+                    <th className="px-3 py-2.5">Produk</th>
+                    <th className="px-3 py-2.5">Distribusi &amp; Kustodi</th>
+                    <th className="px-3 py-2.5">Kondisi</th>
+                    <th className="px-3 py-2.5">Status Audit</th>
+                    <th className="rounded-r-[10px] py-2.5 pl-3 pr-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {batches.map((row) => {
+                    const stage =
+                      row.custodyStage === 0
+                        ? "Pabrik"
+                        : row.custodyStage === 1
+                          ? "Distributor"
+                          : "Retailer";
+                    return (
+                      <tr key={row.id} className="transition-colors hover:bg-row-highlight">
+                        <td className="py-3.5 pl-4 pr-3">
+                          <Link
+                            href={`/mainapp/batch/${row.id}`}
+                            className="font-mono text-sm font-medium text-ink hover:text-brand"
+                          >
+                            {row.batchCode}
+                          </Link>
+                          <p className="mt-0.5 text-[11px] text-ink-muted tnum">
+                            {formatDateTime(row.lastUpdate)}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <p className="font-medium text-ink">{row.categoryName}</p>
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            {row.handlingMode === "COLD_CHAIN" ? "Rantai Dingin" : "Non-Dingin"}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <DistributionStatusBadge
+                            value={
+                              row.distributionStatus as
+                                "DIDAFTARKAN" | "DALAM_DISTRIBUSI" | "SELESAI"
+                            }
+                          />
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            Kustodi: {stage}
+                            {row.lastPointName ? ` (${row.lastPointName})` : ""}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <ConditionStatusBadge
+                            value={row.conditionStatus as "NOT_EVALUATED" | "COMPLIANT" | "AT_RISK"}
+                          />
+                          {row.dataQualityStatus === "DATA_UNAVAILABLE" ? (
+                            <p className="mt-0.5 text-[11px] text-warning">Data tertunda</p>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-3.5">
+                          <ChainSyncStatusBadge status={row.chainSyncStatus} />
+                        </td>
+                        <td className="py-3.5 pl-3 pr-4 text-right">
+                          <Link
+                            href={`/mainapp/batch/${row.id}`}
+                            className="inline-flex min-h-9 items-center gap-0.5 text-xs font-medium text-brand hover:underline"
+                          >
+                            Detail
+                            <ChevronRight aria-hidden className="size-3.5" />
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
 
-          {/* Data Table */}
-          <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
-            <Table>
-              <TableHeader className="border-b border-[#F0F1F3]">
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="py-3.5 pr-4 font-normal text-xs text-[#858D9D]">
-                    Kode Batch
-                  </TableHead>
-                  <TableHead className="hidden sm:table-cell py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-                    Kategori / Mode
-                  </TableHead>
-                  <TableHead className="py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-                    Status Distribusi
-                  </TableHead>
-                  <TableHead className="py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-                    Status Kondisi
-                  </TableHead>
-                  <TableHead className="hidden lg:table-cell py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-                    Kualitas Data
-                  </TableHead>
-                  <TableHead className="hidden md:table-cell py-3.5 px-4 font-normal text-xs text-[#858D9D]">
-                    Kustodi
-                  </TableHead>
-                  <TableHead className="hidden md:table-cell py-3.5 pl-4 font-normal text-xs text-[#858D9D]">
-                    Didaftarkan
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-[#F0F1F3] text-[#1D2939]">
-                {batches.length > 0 ? (
-                  batches.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      className="hover:bg-[#F9FAFB] transition-colors duration-150"
-                    >
-                      <TableCell className="py-4 pr-4">
-                        <Link
-                          href={`/mainapp/batch/${row.id}`}
-                          className="font-mono font-medium hover:text-[#1570EF] transition-colors"
-                        >
-                          {row.batchCode}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell py-4 px-4">
-                        <span className="text-sm text-[#1D2939]">{row.categoryName}</span>
-                        <span className="block text-xs text-[#858D9D]">
-                          {row.handlingMode === "COLD_CHAIN" ? "Cold chain" : "Non-cold chain"}
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-4 px-4">
-                        <DistributionStatusBadge
-                          value={
-                            row.distributionStatus as "DIDAFTARKAN" | "DALAM_DISTRIBUSI" | "SELESAI"
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className="py-4 px-4">
-                        <ConditionStatusBadge
-                          value={row.conditionStatus as "NOT_EVALUATED" | "COMPLIANT" | "AT_RISK"}
-                        />
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell py-4 px-4">
-                        <DataQualityStatusBadge
-                          value={row.dataQualityStatus as "AVAILABLE" | "DATA_UNAVAILABLE"}
-                        />
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell py-4 px-4 text-sm text-[#5D6679]">
-                        {row.custodyStage === 0
-                          ? "Pabrik"
-                          : row.custodyStage === 1
-                            ? "Distributor"
-                            : "Retailer"}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell py-4 pl-4 text-xs text-[#5D6679] tnum">
-                        {formatDateTime(row.lastUpdate)}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={7} className="py-12 text-center text-sm text-[#858D9D]">
-                      <p>Tidak ada data batch yang sesuai dengan filter.</p>
-                      <Link
-                        href="/mainapp/batch"
-                        className="mt-2.5 inline-flex items-center rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-semibold text-[#1570EF] shadow-2xs hover:bg-gray-50"
-                      >
-                        Reset Semua Filter
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Footer: Pagination (Persis 03-batch-register.png) */}
-          <div className="flex items-center justify-between border-t border-[#F0F1F3] pt-4 mt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 rounded-lg border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-medium text-[#344054] transition-all duration-150 active:scale-95 hover:border-[#B2B7C2] hover:bg-gray-50 shadow-2xs cursor-pointer"
-            >
-              Previous
-            </Button>
-            <span className="text-xs font-medium text-[#5D6679]">Page 1 of 10</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 rounded-lg border-[#D0D5DD] bg-white px-3.5 py-2 text-xs font-medium text-[#344054] transition-all duration-150 active:scale-95 hover:border-[#B2B7C2] hover:bg-gray-50 shadow-2xs cursor-pointer"
-            >
-              Next
-            </Button>
-          </div>
-        </MotionCard>
-      </StaggerItem>
-    </StaggerContainer>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-ink-muted">
+              <p className="tnum">Menampilkan {batches.length} batch terbaru</p>
+              <p>Data kondisi bersumber dari simulator internal</p>
+            </div>
+          </section>
+        </>
+      )}
+    </div>
   );
 }

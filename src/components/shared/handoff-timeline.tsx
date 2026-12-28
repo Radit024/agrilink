@@ -61,11 +61,11 @@ export function HandoffTimeline({
               className={cn(
                 "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border transition-all duration-200",
                 confirmedEvent || (passed && i === 0)
-                  ? "border-brand bg-brand text-primary-foreground shadow-2xs"
+                  ? "border-brand bg-brand text-primary-foreground"
                   : isCurrent
-                    ? "border-brand bg-brand-soft text-brand ring-4 ring-brand/10"
+                    ? "border-brand bg-brand-soft text-brand"
                     : isPending
-                      ? "border-warning bg-warning-soft text-warning ring-4 ring-warning/20 animate-pulse"
+                      ? "border-warning bg-warning-soft text-warning"
                       : "border-border bg-card text-ink-muted",
               )}
             >
@@ -77,7 +77,7 @@ export function HandoffTimeline({
                 <Circle aria-hidden className="size-3.5" />
               )}
               <span className="sr-only">
-                {confirmedEvent ? `${stage.label} — dikonfirmasi` : stage.label}
+                {confirmedEvent ? `${stage.label}, dikonfirmasi` : stage.label}
               </span>
             </span>
 
@@ -87,7 +87,7 @@ export function HandoffTimeline({
                 <div className="space-y-0.5 mt-0.5">
                   <p className="text-xs leading-4 text-ink-muted">
                     Diterima {formatDateTime(confirmedEvent.confirmedAt)}
-                    {confirmedEvent.pointName ? ` — ${confirmedEvent.pointName}` : ""}
+                    {confirmedEvent.pointName ? `, ${confirmedEvent.pointName}` : ""}
                   </p>
                   {confirmedEvent.senderName || confirmedEvent.recipientName ? (
                     <p className="text-[11px] leading-4 text-ink-muted">
@@ -136,20 +136,20 @@ export function HandoffStageRow({
   pendingToStage?: number | null;
 }) {
   return (
-    <div className="flex items-center gap-1.5 text-xs text-ink-muted" aria-hidden>
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted" aria-hidden>
       {stageMeta.map((s, i) => (
         <span key={s.label} className="flex items-center gap-1.5">
-          {i > 0 ? <ArrowRight className="size-3" /> : null}
+          {i > 0 ? <ArrowRight className="size-3 text-ink-tertiary" /> : null}
           <span
             className={cn(
-              "rounded-md px-1.5 py-0.5 font-medium",
+              "font-medium",
               custodyStage === i
-                ? "bg-brand-soft text-brand"
+                ? "text-brand font-semibold"
                 : custodyStage > i || (i === 0 && custodyStage >= 0)
-                  ? "bg-compliant-soft text-compliant"
+                  ? "text-compliant"
                   : pendingToStage === i
-                    ? "bg-warning-soft text-warning"
-                    : "bg-surface-muted",
+                    ? "text-warning"
+                    : "text-ink-muted",
             )}
           >
             {s.label}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
 import { InvitationActivationForm } from "@/components/auth/invitation-activation-form";
+import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Aktivasi Undangan" };
 
@@ -9,15 +11,24 @@ export default async function AktivasiPage({ searchParams }: PageProps<"/aktivas
 
   return (
     <AuthSplitLayout
-      description="Konfirmasikan identitas penerima sebelum akun internal diaktifkan."
+      title="Aktifkan Undangan"
+      description="Konfirmasikan email penerima sebelum mengaktifkan akun organisasi."
       note="Undangan tidak dikenal atau kedaluwarsa tidak membuka pendaftaran mandiri."
-      title="Aktifkan undangan"
     >
       {typeof token === "string" && token.length >= 16 ? (
         <InvitationActivationForm invitationToken={token} />
       ) : (
-        <div className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-3 text-sm leading-5 text-ink">
-          Tautan undangan tidak valid atau kedaluwarsa. Hubungi administrator organisasi Anda.
+        <div className="space-y-4 text-center">
+          <p className="rounded-[12px] border border-danger/35 bg-surface-muted px-4 py-3 text-xs leading-5 text-danger">
+            Tautan undangan tidak valid atau kedaluwarsa. Hubungi administrator organisasi Anda
+            untuk tautan baru.
+          </p>
+          <Link
+            href="/masuk"
+            className={buttonVariants({ variant: "outline", className: "h-11 w-full text-xs" })}
+          >
+            Kembali ke Halaman Masuk
+          </Link>
         </div>
       )}
     </AuthSplitLayout>

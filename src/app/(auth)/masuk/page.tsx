@@ -1,31 +1,28 @@
 import type { Metadata } from "next";
 import { AuthSplitLayout } from "@/components/auth/auth-split-layout";
 import { PrivyLoginButton } from "@/components/auth/privy-login-button";
-
 import { DemoLoginCard } from "@/components/auth/demo-login-card";
 
-export const metadata: Metadata = { title: "Masuk Petugas" };
+export const metadata: Metadata = { title: "Masuk ke Agrilink" };
 
 export default function MasukPage() {
   return (
-    <AuthSplitLayout hideHeader>
-      <div className="w-full flex flex-col gap-4">
-        {/* Akun Demo Full Data Showcase - Hanya tampil pada desktop view */}
-        <div className="hidden lg:flex flex-col gap-4">
-          <DemoLoginCard />
-
-          <div className="relative flex items-center justify-center pt-2">
-            <div className="border-t border-[#E4E7EC] w-full" />
-            <span className="bg-white px-2.5 text-[10px] font-semibold text-[#858D9D] uppercase tracking-wider shrink-0">
-              atau login resmi
-            </span>
-            <div className="border-t border-[#E4E7EC] w-full" />
-          </div>
-        </div>
-
+    <AuthSplitLayout
+      title="Masuk ke Agrilink"
+      description="Gunakan akun yang diundang admin organisasi."
+    >
+      <div className="space-y-5">
         <div data-privy-login="">
           <PrivyLoginButton />
         </div>
+
+        <div className="relative flex items-center justify-center">
+          <div className="w-full border-t border-border" />
+          <span className="shrink-0 bg-card px-3 text-xs text-ink-muted">atau</span>
+          <div className="w-full border-t border-border" />
+        </div>
+
+        <DemoLoginCard />
       </div>
     </AuthSplitLayout>
   );

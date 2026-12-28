@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Bell, Search, QrCode } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HexagonBrandLogo } from "@/components/brand/brand-logo";
 
@@ -44,7 +43,7 @@ export function InternalTopbar({ isDemo = false, currentRole }: InternalTopbarPr
       {/* Mobile: Brand logo tanpa hamburger — navigasi via bottom bar */}
       <div className="flex items-center gap-2 lg:hidden">
         <HexagonBrandLogo className="size-6 shrink-0" />
-        <span className="font-bold text-base text-[#1570EF]">AGRILINK</span>
+        <span className="hidden sm:inline font-bold text-base text-[#1570EF]">AGRILINK</span>
       </div>
 
       {/* Desktop: Kotak Pencarian Domain Ketertelusuran */}
@@ -75,12 +74,12 @@ export function InternalTopbar({ isDemo = false, currentRole }: InternalTopbarPr
       <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
         {isDemo && (
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/80 px-2.5 py-1 text-xs">
-            <span className="hidden sm:inline font-semibold text-blue-700">Demo:</span>
+            <span className="sr-only sm:not-sr-only font-semibold text-blue-700">Demo:</span>
             <select
               aria-label="Pilih peran demo"
               value={currentRole || "PRODUCER_ADMIN"}
               onChange={(e) => handleSwitch(e.target.value)}
-              className="bg-transparent font-medium text-blue-900 outline-none cursor-pointer text-xs"
+              className="min-h-11 max-w-28 sm:max-w-none bg-transparent font-medium text-blue-900 outline-none cursor-pointer text-xs"
             >
               {DEMO_ROLES.map((r) => (
                 <option key={r.key} value={r.key} className="bg-white text-gray-900">
@@ -93,30 +92,19 @@ export function InternalTopbar({ isDemo = false, currentRole }: InternalTopbarPr
 
         <Link
           href="/mainapp/verifikasi"
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-medium text-[#344054] hover:bg-gray-50 transition-colors shadow-2xs active:scale-95"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-medium text-[#344054] hover:bg-gray-50 transition-colors shadow-2xs active:scale-95"
         >
           <QrCode className="size-3.5 text-[#1570EF]" />
-          <span>Pindai QR</span>
+          <span className="sr-only sm:not-sr-only">Pindai QR</span>
         </Link>
 
-        {/* Bell Notification */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Lihat notifikasi"
-          className="group relative flex size-9 items-center justify-center rounded-lg text-[#5D6679] hover:bg-[#F9FAFB] hover:text-[#1D2939] transition-colors active:scale-95"
+        <Link
+          href="/mainapp/peringatan?periode=0"
+          aria-label="Buka pusat peringatan"
+          className="flex size-11 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted"
         >
-          <Bell
-            aria-hidden
-            className="size-5 transition-transform duration-200 group-hover:rotate-12"
-          />
-          <span className="absolute top-1.5 right-1.5 flex size-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
-            <span className="relative inline-flex size-2 rounded-full bg-[#EF4444]" />
-          </span>
-        </Button>
-
+          <Bell aria-hidden className="size-5" />
+        </Link>
         {/* Avatar — desktop only, mobile sudah ada di profil tab bottom bar */}
         <div className="hidden lg:flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-[#1570EF] to-[#60A5FA] text-xs font-bold text-white shadow-xs">
           AD

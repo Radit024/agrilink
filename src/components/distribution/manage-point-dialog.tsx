@@ -1,11 +1,19 @@
 "use client";
 
+import { toLocalDateTimeInput } from "@/lib/local-datetime";
 import { useState } from "react";
-import { Calendar, KeyRound, Settings, Trash2, Plus, Info, CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Calendar, CheckCircle2, KeyRound, Plus, Settings, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { uiAddSchedule, uiDeleteSchedule, uiCreateAccessCode } from "@/server/actions/ui-actions";
 import type { DistributionPointItem } from "@/server/queries/internal";
@@ -28,33 +36,35 @@ interface ManagePointDialogProps {
   onOpenChange?: (open: boolean) => void;
 }
 
+const nativeSelectClass =
+  "h-11 w-full rounded-[12px] border-[1.5px] border-input bg-card px-3 text-sm text-ink outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25";
+
 export function ManagePointDialog({
   point,
   batches,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: ManagePointDialogProps) {
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const setOpen = isControlled ? (controlledOnOpenChange ?? (() => {})) : setInternalOpen;
   const [activeTab, setActiveTab] = useState("jadwal");
 
-  // Schedule state
-  const [weekday, setWeekday] = useState("1"); // 1 = Sen
+  const [weekday, setWeekday] = useState("1");
   const [startTime, setStartTime] = useState("08:00");
   const [endTime, setEndTime] = useState("17:00");
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
 
-  // Access Code state
   const [selectedBatchId, setSelectedBatchId] = useState(batches[0]?.id || "");
   const [rawCode, setRawCode] = useState("");
-  const [validFrom, setValidFrom] = useState(() => new Date().toISOString().slice(0, 16));
+  const [validFrom, setValidFrom] = useState(() => toLocalDateTimeInput(new Date()));
   const [validUntil, setValidUntil] = useState(() => {
     const d = new Date();
     d.setHours(d.getHours() + 24);
-    return d.toISOString().slice(0, 16);
+    return toLocalDateTimeInput(d);
   });
   const [codeLoading, setCodeLoading] = useState(false);
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -75,6 +85,7 @@ export function ManagePointDialog({
         setScheduleError(res.error);
         return;
       }
+      router.refresh();
     } catch {
       setScheduleError("Gagal menambahkan jadwal operasional.");
     } finally {
@@ -89,7 +100,9 @@ export function ManagePointDialog({
       const res = await uiDeleteSchedule(scheduleId);
       if (!res.ok) {
         setScheduleError(res.error);
+        return;
       }
+      router.refresh();
     } catch {
       setScheduleError("Gagal menghapus jadwal.");
     } finally {
@@ -123,8 +136,9 @@ export function ManagePointDialog({
         setCodeError(res.error);
         return;
       }
-      setCodeSuccess(`Kode otorisasi untuk ${point.publicName} berhasil dibuat & di-hash!`);
+      setCodeSuccess(`Kode otorisasi untuk ${point.publicName} berhasil dibuat dan diamankan.`);
       setRawCode("");
+      router.refresh();
     } catch {
       setCodeError("Gagal membuat kode otorisasi.");
     } finally {
@@ -139,103 +153,94 @@ export function ManagePointDialog({
           variant="outline"
           size="sm"
           onClick={() => setOpen(true)}
-          className="h-8 gap-1.5 rounded-lg border-[#D0D5DD] px-2.5 text-xs font-medium text-[#344054] hover:bg-gray-50 shadow-2xs"
+          className="h-9 gap-1.5 rounded-full px-3.5 text-xs"
         >
-          <Settings className="size-3.5 text-[#5D6679]" />
+          <Settings aria-hidden className="size-3.5" />
           Kelola
         </Button>
       ) : null}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl bg-white p-6 rounded-xl border border-[#F0F1F3] shadow-xl">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-[#1D2939]">
-              Kelola: {point.publicName}
-            </DialogTitle>
-            <p className="text-xs text-[#858D9D]">
-              Organisasi: {point.orgName} · {point.assignedUserNames.length} Petugas Ditugaskan
-            </p>
+            <DialogTitle>Kelola {point.publicName}</DialogTitle>
+            <DialogDescription>
+              {point.orgName} · {point.assignedUserNames.length} petugas ditugaskan
+            </DialogDescription>
           </DialogHeader>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-2">
-            <TabsList className="grid w-full grid-cols-2 bg-[#F9FAFB] p-1 border border-[#F0F1F3]">
-              <TabsTrigger
-                value="jadwal"
-                className="gap-2 text-xs data-[state=active]:bg-white data-[state=active]:shadow-xs"
-              >
-                <Calendar className="size-3.5" />
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="jadwal" className="gap-1.5 text-xs">
+                <Calendar aria-hidden className="size-3.5" />
                 Jadwal Operasional
               </TabsTrigger>
-              <TabsTrigger
-                value="kode"
-                className="gap-2 text-xs data-[state=active]:bg-white data-[state=active]:shadow-xs"
-              >
-                <KeyRound className="size-3.5" />
+              <TabsTrigger value="kode" className="gap-1.5 text-xs">
+                <KeyRound aria-hidden className="size-3.5" />
                 Kode Otorisasi
               </TabsTrigger>
             </TabsList>
 
-            {/* TAB 1: JADWAL */}
             <TabsContent value="jadwal" className="space-y-4 pt-3">
-              <div className="rounded-lg bg-[#EFF8FF] p-3 text-xs text-[#1570EF] flex items-start gap-2">
-                <Info className="size-4 shrink-0 mt-0.5" />
-                <span>
-                  Jadwal membatasi waktu verifikasi akses (Story 8). Verifikasi di luar jadwal akan
-                  diklasifikasikan sebagai <strong>ANOMALI</strong>.
-                </span>
-              </div>
+              <p className="text-xs leading-5 text-ink-muted">
+                Jadwal membatasi waktu verifikasi akses dalam zona waktu WIB. Verifikasi di luar
+                jadwal akan dicatat sebagai anomali.
+              </p>
 
               {scheduleError ? (
-                <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-600 font-medium">
+                <p role="alert" className="text-xs font-medium text-danger">
                   {scheduleError}
-                </div>
+                </p>
               ) : null}
 
-              {/* Daftar Jadwal */}
               <div className="space-y-2">
-                <h4 className="text-xs font-semibold text-[#344054]">Jadwal Aktif</h4>
+                <h4 className="text-xs font-semibold text-ink">Jadwal Aktif</h4>
                 {point.schedules.length > 0 ? (
-                  <div className="divide-y divide-[#F0F1F3] rounded-lg border border-[#F0F1F3] bg-white">
+                  <div className="divide-y divide-border rounded-[12px] border border-border bg-card">
                     {point.schedules.map((s) => (
-                      <div key={s.id} className="flex items-center justify-between p-2.5 text-xs">
-                        <span className="font-semibold text-[#1D2939] w-16">
-                          {weekdayLabel(s.weekday)}
-                        </span>
-                        <span className="font-mono text-[#5D6679]">
+                      <div
+                        key={s.id}
+                        className="flex items-center justify-between px-3 py-2 text-xs"
+                      >
+                        <span className="w-16 font-medium text-ink">{weekdayLabel(s.weekday)}</span>
+                        <span className="font-mono text-ink-muted tnum">
                           {s.start} - {s.end} WIB
                         </span>
                         <button
                           type="button"
                           disabled={scheduleLoading}
                           onClick={() => handleDeleteSchedule(s.id)}
-                          className="rounded p-1 text-[#858D9D] hover:bg-red-50 hover:text-red-600 transition-colors"
+                          className="flex size-10 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger cursor-pointer"
+                          aria-label="Hapus jadwal"
                           title="Hapus jadwal"
                         >
-                          <Trash2 className="size-3.5" />
+                          <Trash2 aria-hidden className="size-3.5" />
                         </button>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-[#858D9D] italic">
+                  <p className="text-xs text-ink-muted">
                     Belum ada jadwal operasional terdaftar untuk titik ini.
                   </p>
                 )}
               </div>
 
-              {/* Form Tambah Jadwal */}
               <form
                 onSubmit={handleAddSchedule}
-                className="rounded-lg border border-[#EAECF0] bg-[#F9FAFB] p-3 space-y-3"
+                className="space-y-3 rounded-[14px] border border-border bg-surface-muted p-4"
               >
-                <h4 className="text-xs font-semibold text-[#344054]">Tambah Slot Jadwal</h4>
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <Label className="text-[11px] text-[#5D6679]">Hari</Label>
+                <h4 className="text-xs font-semibold text-ink">Tambah Slot Jadwal</h4>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="point-weekday" className="text-xs text-ink-muted">
+                      Hari
+                    </Label>
                     <select
+                      id="point-weekday"
                       value={weekday}
                       onChange={(e) => setWeekday(e.target.value)}
-                      className="mt-1 h-8 w-full rounded-md border border-[#D0D5DD] bg-white px-2 text-xs"
+                      className={nativeSelectClass}
                     >
                       <option value="1">Senin</option>
                       <option value="2">Selasa</option>
@@ -246,23 +251,29 @@ export function ManagePointDialog({
                       <option value="0">Minggu</option>
                     </select>
                   </div>
-                  <div>
-                    <Label className="text-[11px] text-[#5D6679]">Jam Mulai</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="point-startTime" className="text-xs text-ink-muted">
+                      Jam Mulai
+                    </Label>
                     <Input
+                      id="point-startTime"
                       type="time"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="mt-1 h-8 rounded-md border-[#D0D5DD] text-xs"
+                      className="h-11 bg-card"
                       required
                     />
                   </div>
-                  <div>
-                    <Label className="text-[11px] text-[#5D6679]">Jam Selesai</Label>
+                  <div className="space-y-1">
+                    <Label htmlFor="point-endTime" className="text-xs text-ink-muted">
+                      Jam Selesai
+                    </Label>
                     <Input
+                      id="point-endTime"
                       type="time"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="mt-1 h-8 rounded-md border-[#D0D5DD] text-xs"
+                      className="h-11 bg-card"
                       required
                     />
                   </div>
@@ -272,48 +283,45 @@ export function ManagePointDialog({
                     type="submit"
                     size="sm"
                     disabled={scheduleLoading}
-                    className="h-8 gap-1 rounded-md bg-[#1570EF] hover:bg-[#004EEB] text-xs font-medium text-white"
+                    className="h-10 text-xs"
                   >
-                    <Plus className="size-3.5" />
-                    Tambah
+                    <Plus aria-hidden className="size-3.5" />
+                    Tambah Jadwal
                   </Button>
                 </div>
               </form>
             </TabsContent>
 
-            {/* TAB 2: KODE OTORISASI */}
             <TabsContent value="kode" className="space-y-4 pt-3">
-              <div className="rounded-lg bg-[#EFF8FF] p-3 text-xs text-[#1570EF] flex items-start gap-2">
-                <KeyRound className="size-4 shrink-0 mt-0.5" />
-                <span>
-                  Kode otorisasi (Story 9) di-hash menggunakan Argon2id di server. Nilai mentah
-                  diberikan ke petugas fisik dan tidak pernah disimpan atau dicatat di blockchain.
-                </span>
-              </div>
+              <p className="text-xs leading-5 text-ink-muted">
+                Kode otorisasi diamankan dengan hashing di server dan tidak pernah ditulis ke
+                blockchain. Bagikan kode langsung kepada petugas berwenang.
+              </p>
 
               {codeError ? (
-                <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-600 font-medium">
+                <p role="alert" className="text-xs font-medium text-danger">
                   {codeError}
-                </div>
+                </p>
               ) : null}
 
               {codeSuccess ? (
-                <div className="rounded-lg bg-green-50 p-2.5 text-xs text-green-700 font-medium flex items-center gap-2">
-                  <CheckCircle2 className="size-4 shrink-0" />
-                  {codeSuccess}
-                </div>
+                <p className="flex items-center gap-1.5 text-xs font-medium text-compliant">
+                  <CheckCircle2 aria-hidden className="size-4 shrink-0" />
+                  <span>{codeSuccess}</span>
+                </p>
               ) : null}
 
-              <form onSubmit={handleCreateCode} className="space-y-3 pt-1">
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-[#344054]">
-                    Batch Tujuan <span className="text-red-500">*</span>
+              <form onSubmit={handleCreateCode} className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="point-selectedBatchId" className="text-xs font-medium text-ink">
+                    Batch Tujuan (wajib)
                   </Label>
                   {batches.length > 0 ? (
                     <select
+                      id="point-selectedBatchId"
                       value={selectedBatchId}
                       onChange={(e) => setSelectedBatchId(e.target.value)}
-                      className="h-9 w-full rounded-lg border border-[#D0D5DD] bg-white px-3 text-xs font-mono"
+                      className={`${nativeSelectClass} font-mono`}
                       required
                     >
                       {batches.map((b) => (
@@ -323,60 +331,67 @@ export function ManagePointDialog({
                       ))}
                     </select>
                   ) : (
-                    <p className="text-xs text-[#858D9D] italic">
+                    <p className="text-xs text-ink-muted">
                       Belum ada batch aktif yang terdaftar di organisasi ini.
                     </p>
                   )}
                 </div>
 
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-[#344054]">
-                    Kode Otorisasi Mentah <span className="text-red-500">*</span>
+                <div className="space-y-1.5">
+                  <Label htmlFor="point-rawCode" className="text-xs font-medium text-ink">
+                    Kode Otorisasi (wajib)
                   </Label>
                   <Input
+                    id="point-rawCode"
                     value={rawCode}
                     onChange={(e) => setRawCode(e.target.value)}
                     placeholder="Contoh: PIN-94821 atau PASSOK-2026"
-                    className="h-9 font-mono text-xs rounded-lg border-[#D0D5DD]"
+                    className="h-11 font-mono"
                     required
                     minLength={6}
                   />
-                  <p className="text-[11px] text-[#858D9D]">
-                    Minimal 6 karakter. Berikan kode ini kepada petugas di titik ini.
+                  <p className="text-[11px] text-ink-muted">
+                    Minimal 6 karakter. Berikan kode ini kepada petugas di titik distribusi ini.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs font-semibold text-[#344054]">Berlaku Dari</Label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="point-validFrom" className="text-xs font-medium text-ink">
+                      Berlaku Dari
+                    </Label>
                     <Input
+                      id="point-validFrom"
                       type="datetime-local"
                       value={validFrom}
                       onChange={(e) => setValidFrom(e.target.value)}
-                      className="h-9 text-xs rounded-lg border-[#D0D5DD]"
+                      className="h-11"
                       required
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-semibold text-[#344054]">Berlaku Hingga</Label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="point-validUntil" className="text-xs font-medium text-ink">
+                      Berlaku Hingga
+                    </Label>
                     <Input
+                      id="point-validUntil"
                       type="datetime-local"
                       value={validUntil}
                       onChange={(e) => setValidUntil(e.target.value)}
-                      className="h-9 text-xs rounded-lg border-[#D0D5DD]"
+                      className="h-11"
                       required
                     />
                   </div>
                 </div>
 
-                <div className="pt-2 flex justify-end">
+                <div className="flex justify-end pt-2">
                   <Button
                     type="submit"
                     disabled={codeLoading || batches.length === 0}
-                    className="h-9 gap-1.5 rounded-lg bg-[#1570EF] hover:bg-[#004EEB] text-xs font-medium text-white shadow-xs"
+                    className="h-10 gap-1.5 text-xs"
                   >
-                    <KeyRound className="size-3.5" />
-                    {codeLoading ? "Memproses Hash..." : "Buat Kode Otorisasi"}
+                    <KeyRound aria-hidden className="size-3.5" />
+                    {codeLoading ? "Memproses..." : "Buat Kode Otorisasi"}
                   </Button>
                 </div>
               </form>

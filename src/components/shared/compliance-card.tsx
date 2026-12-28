@@ -66,16 +66,16 @@ export function ComplianceCard({
 }) {
   return (
     <Card
-      className={cn("rounded-xl border border-border bg-card p-5 gap-0", className)}
+      className={cn("rounded-[20px] border border-border bg-card p-5 gap-0", className)}
       aria-label="Kepatuhan data kondisi tercatat"
     >
       <CardHeader className="p-0 pb-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-sm font-semibold text-ink">Data kondisi tercatat</CardTitle>
+          <CardTitle className="text-sm font-semibold text-ink">Data Kondisi Tercatat</CardTitle>
           <SourceBadge />
         </div>
         <p className="mt-1 text-xs leading-4 text-ink-muted font-normal">
-          Evaluasi terhadap data kondisi yang tercatat — bukan bukti kondisi fisik produk.
+          Evaluasi terhadap data kondisi yang tercatat, bukan bukti kondisi fisik produk.
         </p>
       </CardHeader>
 
@@ -117,7 +117,7 @@ export function ComplianceCard({
             </dl>
 
             <p className="mt-3 text-xs text-ink-muted">
-              Pembacaan terakhir {formatDateTime(reading.readAt)} · perangkat{" "}
+              Pembacaan terakhir {formatDateTime(reading.readAt)} · perangkat pada saat pencatatan{" "}
               {reading.deviceHealth === "ONLINE"
                 ? "daring"
                 : reading.deviceHealth === "STALE"
@@ -132,14 +132,14 @@ export function ComplianceCard({
         )}
 
         {evaluation && evaluation.alerts.length > 0 ? (
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-1.5 border-t border-border pt-3">
             {evaluation.alerts.map((a, i) => (
               <p
                 key={i}
-                className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-xs leading-4 text-warning"
+                className="flex items-start gap-2 text-xs leading-4 font-medium text-warning"
               >
                 <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                {logText(a)}
+                <span>{logText(a)}</span>
               </p>
             ))}
           </div>

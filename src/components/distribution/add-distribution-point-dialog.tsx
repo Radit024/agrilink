@@ -1,14 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, MapPin } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { uiCreateDistributionPoint } from "@/server/actions/ui-actions";
 
 export function AddDistributionPointDialog() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [publicName, setPublicName] = useState("");
   const [internalNotes, setInternalNotes] = useState("");
@@ -38,6 +48,8 @@ export function AddDistributionPointDialog() {
       setOpen(false);
       setPublicName("");
       setInternalNotes("");
+      toast.success("Titik distribusi baru berhasil ditambahkan.");
+      router.refresh();
     } catch {
       setError("Gagal menambahkan titik distribusi.");
     } finally {
@@ -49,75 +61,70 @@ export function AddDistributionPointDialog() {
     <>
       <Button
         onClick={() => setOpen(true)}
-        className="h-9.5 gap-2 bg-[#1570EF] hover:bg-[#004EEB] text-white font-medium px-4 rounded-lg shadow-xs"
+        size="sm"
+        className="h-10 gap-1.5 rounded-full px-4 text-xs font-medium"
       >
-        <Plus className="size-4" />
+        <Plus aria-hidden className="size-4" />
         Tambah Titik
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md bg-white p-6 rounded-xl border border-[#F0F1F3] shadow-xl">
+        <DialogContent className="sm:max-w-[460px]">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-[#1D2939]">
-              Tambah Titik Distribusi
-            </DialogTitle>
+            <DialogTitle>Tambah Titik Distribusi</DialogTitle>
+            <DialogDescription>
+              Titik distribusi merepresentasikan lokasi penyimpanan atau pos inspeksi selama
+              perjalanan batch.
+            </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-            <div className="flex items-center gap-3 rounded-lg bg-[#EFF8FF] p-3 text-xs text-[#1570EF]">
-              <MapPin className="size-5 shrink-0" />
-              <span>
-                Titik distribusi merepresentasikan lokasi fisik penyimpanan atau checkpoint inspeksi
-                selama perjalanan batch.
-              </span>
-            </div>
-
+          <form onSubmit={handleSubmit} className="space-y-4 pt-1">
             {error ? (
-              <div className="rounded-lg bg-red-50 p-2.5 text-xs text-red-600 font-medium">
+              <p role="alert" className="text-xs font-medium text-danger">
                 {error}
-              </div>
+              </p>
             ) : null}
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#344054]">
-                Nama Titik Distribusi <span className="text-red-500">*</span>
+              <Label htmlFor="point-public-name" className="text-xs font-medium text-ink">
+                Nama Titik Distribusi (wajib)
               </Label>
               <Input
+                id="point-public-name"
                 value={publicName}
                 onChange={(e) => setPublicName(e.target.value)}
                 placeholder="Contoh: Gudang Distribusi Cikarang"
-                className="h-9.5 rounded-lg border-[#D0D5DD]"
+                className="h-11"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold text-[#344054]">Catatan Internal</Label>
+              <Label htmlFor="point-internal-notes" className="text-xs font-medium text-ink">
+                Catatan Internal (opsional)
+              </Label>
               <Input
+                id="point-internal-notes"
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
-                placeholder="Contoh: Hub transit cold-chain area Jawa Barat"
-                className="h-9.5 rounded-lg border-[#D0D5DD]"
+                placeholder="Contoh: Hub transit rantai dingin area Jawa Barat"
+                className="h-11"
               />
             </div>
 
-            <div className="mt-5 flex items-center justify-end gap-3 pt-3 border-t border-[#F0F1F3]">
+            <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                className="h-9.5 px-4 rounded-lg border-[#D0D5DD] text-[#5D6679] hover:bg-gray-50"
+                className="h-10 text-xs"
               >
                 Batal
               </Button>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="h-9.5 px-5 rounded-lg bg-[#1570EF] hover:bg-[#004EEB] text-white font-medium shadow-xs"
-              >
+              <Button type="submit" disabled={loading} className="h-10 text-xs">
                 {loading ? "Menyimpan..." : "Simpan Titik"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

@@ -50,7 +50,7 @@ export function QrDownloadButton({ publicId, batchCode }: { publicId: string; ba
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="shrink-0 h-8 text-xs gap-1.5"
+        className="shrink-0 h-10 rounded-full px-4 text-xs font-medium gap-1.5"
       >
         <Download aria-hidden className="size-3.5" />
         Unduh QR
@@ -59,14 +59,14 @@ export function QrDownloadButton({ publicId, batchCode }: { publicId: string; ba
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-[460px]">
           <DialogHeader>
-            <DialogTitle>Unduh QR batch</DialogTitle>
+            <DialogTitle>Unduh QR Batch</DialogTitle>
             <DialogDescription>
-              QR hanya memuat tautan publik ke halaman batch — tanpa kode otorisasi, data kondisi,
+              QR hanya memuat tautan publik ke halaman batch, tanpa kode otorisasi, data kondisi,
               atau identitas petugas.
             </DialogDescription>
           </DialogHeader>
-          <p className="rounded-lg bg-surface-muted px-3 py-2.5 font-mono text-xs text-ink">
-            {publicId}
+          <p className="rounded-[12px] bg-surface-muted px-3.5 py-2.5 font-mono text-xs text-ink">
+            /p/{publicId}
           </p>
           {error ? (
             <p role="alert" className="text-sm text-danger">
@@ -78,11 +78,11 @@ export function QrDownloadButton({ publicId, batchCode }: { publicId: string; ba
               variant="outline"
               onClick={() => setOpen(false)}
               disabled={pending}
-              className="text-xs h-9"
+              className="text-xs h-10"
             >
               Batal
             </Button>
-            <Button onClick={download} disabled={pending} className="text-xs h-9 gap-1.5">
+            <Button onClick={download} disabled={pending} className="text-xs h-10 gap-1.5">
               {pending ? (
                 <Loader2 aria-hidden className="size-4 animate-spin" />
               ) : (
@@ -209,47 +209,47 @@ export function PrintPackagingLabelButton({
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="shrink-0 h-8 text-xs gap-1.5 border-[#D0D5DD] hover:bg-gray-50 text-[#344054]"
+        className="shrink-0 h-10 rounded-full px-4 text-xs font-medium gap-1.5"
       >
-        <Printer aria-hidden className="size-3.5 text-[#5D6679]" />
-        Cetak Label Kemasan
+        <Printer aria-hidden className="size-3.5" />
+        Cetak Label
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-[480px]">
           <DialogHeader>
-            <DialogTitle>Pratinjau Label Kemasan / Palet</DialogTitle>
+            <DialogTitle>Pratinjau Label Kemasan</DialogTitle>
             <DialogDescription>
               Format stiker siap cetak untuk ditempelkan pada kemasan karton atau palet komoditas di
               pabrik.
             </DialogDescription>
           </DialogHeader>
 
-          {/* Kartu Pratinjau Label Stiker */}
-          <div className="rounded-xl border-2 border-dashed border-[#D0D5DD] bg-white p-4">
-            <div className="rounded-lg border-2 border-black p-3.5 space-y-3">
-              <div className="flex items-center justify-between border-b-2 border-black pb-2">
-                <span className="font-bold text-xs tracking-wider text-black">
-                  AGRICHAIN TRACEABILITY
+          {/* Kartu Pratinjau Label Stiker (cetak fisik tetap hitam di atas putih) */}
+          <div className="rounded-[16px] border-2 border-dashed border-border bg-white p-4">
+            <div className="rounded-[12px] border-2 border-[#1D1D1F] p-3.5 space-y-3">
+              <div className="flex items-center justify-between border-b-2 border-[#1D1D1F] pb-2">
+                <span className="font-bold text-xs tracking-wider text-[#1D1D1F]">
+                  AGRILINK TRACEABILITY
                 </span>
-                <span className="rounded border border-black px-1.5 py-0.5 text-[9px] font-bold">
+                <span className="rounded border border-[#1D1D1F] px-1.5 py-0.5 text-[9px] font-bold text-[#1D1D1F]">
                   LABEL RESMI
                 </span>
               </div>
 
               <div className="flex items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <span className="text-[10px] uppercase font-semibold text-[#858D9D]">
+                  <span className="text-[10px] uppercase font-semibold text-[#59636E]">
                     Nomor Batch Komoditas
                   </span>
-                  <p className="font-mono text-base font-bold text-black">{batchCode}</p>
-                  <p className="text-xs font-semibold text-[#1570EF]">
+                  <p className="font-mono text-base font-bold text-[#1D1D1F]">{batchCode}</p>
+                  <p className="text-xs font-semibold text-[#0066CC]">
                     {categoryName || "Komoditas Pangan Terdaftar"}
                   </p>
-                  <p className="font-mono text-[10px] text-[#5D6679]">ID: {publicId}</p>
+                  <p className="font-mono text-[10px] text-[#59636E]">ID: {publicId}</p>
                 </div>
 
-                <div className="size-20 shrink-0 border border-gray-200 p-1 rounded bg-white flex items-center justify-center">
+                <div className="size-20 shrink-0 border border-[#E0E0E4] p-1 rounded bg-white flex items-center justify-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={`/api/batch/${publicId}/qr`}
@@ -259,22 +259,19 @@ export function PrintPackagingLabelButton({
                 </div>
               </div>
 
-              <div className="border-t border-dashed border-gray-400 pt-2 text-center text-[10px] text-[#5D6679]">
-                Pindai QR ini untuk verifikasi keaslian, kepatuhan suhu & histori rantai pasok.
+              <div className="border-t border-dashed border-[#818B98] pt-2 text-center text-[10px] text-[#59636E]">
+                Pindai QR ini untuk memeriksa riwayat distribusi dan evaluasi kondisi tercatat.
               </div>
             </div>
           </div>
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)} className="text-xs h-9">
-              Tutup
+            <Button variant="outline" onClick={() => setOpen(false)} className="text-xs h-10">
+              Batal
             </Button>
-            <Button
-              onClick={handlePrint}
-              className="bg-[#1570EF] hover:bg-[#004EEB] text-white text-xs h-9 gap-1.5"
-            >
-              <Printer className="size-4" />
-              Cetak ke Printer / Thermal
+            <Button onClick={handlePrint} className="text-xs h-10 gap-1.5">
+              <Printer aria-hidden className="size-4" />
+              Cetak ke Printer
             </Button>
           </DialogFooter>
         </DialogContent>

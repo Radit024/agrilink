@@ -20,11 +20,11 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Agrilink — Ketertelusuran Distribusi Pangan",
+    default: "Agrilink | Ketertelusuran Distribusi Pangan",
     template: "%s · Agrilink",
   },
   description:
-    "Purwarupa ketertelusuran batch distribusi pangan: serah-terima, evaluasi kondisi tercatat, verifikasi akses digital, dan audit on-chain.",
+    "Purwarupa ketertelusuran batch distribusi pangan: serah terima, evaluasi kondisi tercatat, verifikasi akses digital, dan audit on-chain.",
   icons: {
     icon: "/logo.svg",
   },
@@ -34,11 +34,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
+      suppressHydrationWarning
       className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col bg-background text-foreground">
         <AppPrivyProvider>{children}</AppPrivyProvider>
-        <Toaster position="top-right" richColors />
+        <Toaster position="top-right" />
       </body>
     </html>
   );

@@ -28,7 +28,7 @@ export function StatePanel({
     <div
       role={state === "error" || state === "no-access" ? "alert" : undefined}
       className={cn(
-        "flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-10 text-center",
+        "flex min-h-40 flex-col items-center justify-center gap-3 rounded-[20px] border border-border bg-card px-6 py-10 text-center",
         className,
       )}
     >
