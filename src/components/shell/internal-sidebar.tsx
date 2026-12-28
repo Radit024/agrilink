@@ -13,6 +13,7 @@ import {
   LogOut,
   ShieldCheck,
   UserCog,
+  BellRing,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
@@ -28,6 +29,7 @@ const navItems = [
   { href: "/mainapp/dashboard", label: "Dashboard", icon: Home },
   { href: "/mainapp/batch", label: "Batch", icon: Boxes },
   { href: "/mainapp/serah-terima", label: "Serah-terima", icon: Truck },
+  { href: "/mainapp/peringatan", label: "Peringatan", icon: BellRing },
   { href: "/mainapp/titik-distribusi", label: "Titik Distribusi", icon: MapPin },
   { href: "/mainapp/verifikasi", label: "Verifikasi Akses", icon: ShieldCheck },
   { href: "/mainapp/laporan", label: "Laporan", icon: FileBarChart2 },

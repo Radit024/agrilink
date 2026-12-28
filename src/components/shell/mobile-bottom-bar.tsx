@@ -15,6 +15,7 @@ import {
   LogOut,
   ChevronRight,
   ShieldCheck,
+  BellRing,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -174,6 +175,24 @@ export function MobileBottomBar({
                 <p className="font-medium text-[#1D2939]">Verifikasi Akses</p>
                 <p className="text-xs text-[#858D9D]">
                   Pindai QR dan validasi izin operasional batch
+                </p>
+              </div>
+              <ChevronRight className="size-4 shrink-0 text-[#C0C5D0]" />
+            </Link>
+
+            {/* Peringatan */}
+            <Link
+              href="/mainapp/peringatan"
+              onClick={() => setProfileOpen(false)}
+              className="flex items-center gap-3.5 rounded-xl px-3 py-3.5 text-sm font-medium text-[#1D2939] transition-colors hover:bg-[#F9FAFB] active:scale-[0.98]"
+            >
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FFFAEB]">
+                <BellRing aria-hidden className="size-4.5 text-[#B54708]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-[#1D2939]">Peringatan</p>
+                <p className="text-xs text-[#858D9D]">
+                  Tinjau dan catat tindak lanjut peringatan lintas batch
                 </p>
               </div>
               <ChevronRight className="size-4 shrink-0 text-[#C0C5D0]" />
